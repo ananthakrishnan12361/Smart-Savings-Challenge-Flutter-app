@@ -1,19 +1,19 @@
-# TRACKER.md — Smart Savings Challenge (master task tracker)
+﻿# TRACKER.md â€” Smart Savings Challenge (master task tracker)
 
 > **Resume rule:** if a session stops, open this file, find the first task that is `[ ]` or `[~]`, and continue from there.
 > **Update rule:** whenever code, config or docs change, update the affected task's status, the *Changelog* and the *Resume point* in the same commit.
-> Legend: `[x]` done · `[~]` in progress · `[ ]` todo · `[!]` blocked
+> Legend: `[x]` done Â· `[~]` in progress Â· `[ ]` todo Â· `[!]` blocked
 
 ## Resume point
 - **Last updated:** 2026-12-26
-- **Currently on:** Phase 1 finished except Developer Mode. Next: Phase 2 (UI foundation).
-- **Blockers:** Windows **Developer Mode** must be enabled (Settings → Privacy & security → For developers → Developer Mode). Flutter needs symlinks to build plugins for Android, web and Windows.
+- **Currently on:** Phase 1 finished (only 1.11 and 1.12 left). Next: Phase 2 (UI foundation).
+- **Blockers:** Windows **Developer Mode** must be enabled (Settings â†’ Privacy & security â†’ For developers â†’ Developer Mode). Flutter needs symlinks to build plugins for Android, web and Windows.
 
 ## Decisions (fixed)
 | Topic | Decision | Why |
 |---|---|---|
 | App / package | `smart_savings_challenge`, org `com.savingschallenge` | Personal project, no company id |
-| Currency | Multi-currency; default INR with Indian grouping (₹1,00,000) | Requested |
+| Currency | Multi-currency; default INR with Indian grouping (â‚¹1,00,000) | Requested |
 | Money | Integer minor units (paise/cents) + currency code per amount | No float errors |
 | DB | Drift/SQLite, built to avoid future schema churn: JSON `config`/`extra` columns, key-value `app_settings` table, append-only transaction ledger, `schemaVersion` + migration framework from day 1 | New strategies/features need no table changes |
 | Privacy | No backend, no personal financial data on servers; backend only on explicit opt-in | Requested |
@@ -27,15 +27,15 @@
 | # | Task | Status | Notes |
 |---|---|---|---|
 | 1.1 | Inspect system | [x] | No Flutter, no Android SDK, JDK 25 only |
-| 1.2 | Flutter SDK 3.50.4 / Dart 3.14.4 → `C:\src\flutter` | [x] | On user PATH |
+| 1.2 | Flutter SDK 3.50.4 / Dart 3.14.4 â†’ `C:\src\flutter` | [x] | On user PATH |
 | 1.3 | JDK 17 (Temurin) | [x] | Used via `flutter config --jdk-dir`; JDK 25 left as is |
 | 1.4 | Android cmdline-tools + platform-tools, platforms 35 and 36, build-tools 35.0.0 and 28.0.3 | [x] | `%LOCALAPPDATA%\Android\Sdk`, `ANDROID_HOME` set |
 | 1.5 | Licenses accepted | [x] | |
 | 1.6 | `flutter doctor` clean | [x] | No issues found |
 | 1.7 | Create project (android, web, windows) | [x] | `flutter create .` |
 | 1.8 | Add dependencies | [x] | See list below |
-| 1.9 | Enable Windows Developer Mode | [!] | User action required |
-| 1.10 | Run sample app (`flutter run -d chrome`) | [ ] | After 1.9 |
+| 1.9 | Enable Windows Developer Mode | [x] | Done by user |
+| 1.10 | Run sample app (`flutter run -d chrome`) | [x] | Debug run works. Release web build is blocked by Smart App Control (unsigned `font-subset.exe`). Workaround: `flutter build web --no-tree-shake-icons` or turn Smart App Control off (it can't be turned back on). |
 | 1.11 | VS Code Dart + Flutter extensions | [ ] | Not detected; install from the Extensions panel |
 | 1.12 | Physical Android device guide | [ ] | Goes into DEVELOPMENT_SETUP.md |
 
@@ -44,7 +44,7 @@ Runtime: flutter_riverpod, go_router, drift, drift_flutter, sqlite3_flutter_libs
 Dev: drift_dev, build_runner, flutter_lints, mocktail.
 To add later (when the phase needs them): google_sign_in + googleapis (Drive), in_app_purchase (billing), file_picker + share_plus (import/export), google_mobile_ads (only when ads are enabled).
 
-## Phase 2 — UI foundation
+## Phase 2 â€” UI foundation
 | # | Task | Status |
 |---|---|---|
 | 2.1 | Folder structure (core, features, data, domain, routing) | [ ] |
@@ -54,7 +54,7 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 | 2.5 | Money formatter (multi-currency, Indian grouping) | [ ] |
 | 2.6 | Dashboard (mock data, UI development only) | [ ] |
 
-## Phase 3 — Database (Drift)
+## Phase 3 â€” Database (Drift)
 | # | Task | Status |
 |---|---|---|
 | 3.1 | Tables: challenges, schedules, transactions (ledger), boards, board_items, streaks, achievements, notifications_log, app_settings, entitlements | [ ] |
@@ -63,16 +63,16 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 | 3.4 | CRUD tests | [ ] |
 | 3.5 | Optional encryption at rest (SQLCipher) behind a flag | [ ] |
 
-## Phase 4 — Savings Strategy Engine (pure Dart)
+## Phase 4 â€” Savings Strategy Engine (pure Dart)
 | # | Task | Status |
 |---|---|---|
 | 4.1 | `SavingsStrategy` interface and registry | [ ] |
-| 4.2 | Number board generator (auto-adjust the last box so the sum equals the target; ₹20..₹2000 sums to 1,01,000, so the last box is trimmed) | [ ] |
+| 4.2 | Number board generator (auto-adjust the last box so the sum equals the target; â‚¹20..â‚¹2000 sums to 1,01,000, so the last box is trimmed) | [ ] |
 | 4.3 | Fixed daily, weekly (chosen weekdays), monthly (clamped day-of-month) | [ ] |
 | 4.4 | Progressive daily, 52-week, custom schedule | [ ] |
 | 4.5 | Unit tests (sum validation, leap years, month lengths) | [ ] |
 
-## Phase 5 — Transactions, streaks, MVP screens
+## Phase 5 â€” Transactions, streaks, MVP screens
 | # | Task | Status |
 |---|---|---|
 | 5.1 | Challenge create/edit/pause/resume/delete flow | [ ] |
@@ -84,7 +84,7 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 | 5.7 | Goal completion prediction | [ ] |
 | 5.8 | Tests | [ ] |
 
-## Phase 6 — Notifications
+## Phase 6 â€” Notifications
 | # | Task | Status |
 |---|---|---|
 | 6.1 | Scheduler (pure Dart) producing reminders from schedules | [ ] |
@@ -92,20 +92,20 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 | 6.3 | Missed-contribution notice with duplicate prevention + history page | [ ] |
 | 6.4 | Reschedule on app start, edit, pause | [ ] |
 
-## Phase 7 — Analytics
+## Phase 7 â€” Analytics
 | # | Task | Status |
 |---|---|---|
 | 7.1 | Animated fl_chart graphs (daily, weekly, monthly, progress, target vs actual) | [ ] |
 | 7.2 | Date filters | [ ] |
 | 7.3 | Strategy-wise and savings-vs-investment charts | [ ] |
 
-## Phase 8 — Gamification
+## Phase 8 â€” Gamification
 | # | Task | Status |
 |---|---|---|
 | 8.1 | Achievement engine and badges | [ ] |
 | 8.2 | Milestone animations | [ ] |
 
-## Phase 9 — Backup, transfer, premium
+## Phase 9 â€” Backup, transfer, premium
 | # | Task | Status |
 |---|---|---|
 | 9.1 | `BackupAdapter` interface; local file export/import (free) | [ ] |
@@ -115,7 +115,7 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 | 9.5 | QR pairing + LAN transfer adapter (QR = pairing info only) | [ ] |
 | 9.6 | `EntitlementService` abstraction + Play Billing/IAP adapters + restore purchases | [ ] |
 
-## Phase 10 — Ads (architecture only, disabled)
+## Phase 10 â€” Ads (architecture only, disabled)
 | # | Task | Status |
 |---|---|---|
 | 10.1 | `AdsConfig` (all flags false), `AdProvider` interface, `NoopAdProvider` | [ ] |
@@ -126,7 +126,7 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 | 10.6 | Unit tests (premium never sees ads, disabled never initialises, caps, failures) | [ ] |
 | 10.7 | Provider comparison in AD_MONETIZATION.md | [ ] |
 
-## Phase 11 — Final testing and release
+## Phase 11 â€” Final testing and release
 | # | Task | Status |
 |---|---|---|
 | 11.1 | Offline and persistence tests | [ ] |
@@ -150,4 +150,6 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 | DEVELOPMENT_PROGRESS.md | [ ] |
 
 ## Changelog
-- 2026-12-26 — Environment installed; project created; dependencies added; tracker created.
+- 2026-12-26 â€” Environment installed; project created; dependencies added; tracker created.
+- 2026-12-26 — Developer Mode enabled; sample app runs in Chrome (debug); analyze and test pass.
+
