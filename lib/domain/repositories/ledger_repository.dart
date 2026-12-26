@@ -1,0 +1,40 @@
+import '../../core/money/money.dart';
+import '../entities/enums.dart';
+import '../entities/ledger_entry.dart';
+
+abstract interface class LedgerRepository {
+  /// Records an explicitly confirmed contribution of a free amount.
+  Future<LedgerEntry> confirmContribution({
+    required String challengeId,
+    required Money amount,
+    required DateTime occurredOn,
+    EntryKind kind = EntryKind.savings,
+    StrategyType? strategy,
+    String note = '',
+  });
+
+  /// Completes one or more board boxes atomically: one ledger entry per box
+  /// (amount = box amount). Rejected entirely if any box is already completed.
+  Future<List<LedgerEntry>> completeBoxes({
+    required String challengeId,
+    required List<String> boardItemIds,
+    required DateTime occurredOn,
+    EntryKind kind = EntryKind.savings,
+    String note = '',
+  });
+
+  /// Appends a negative entry cancelling [entryId] and reopens its boxes.
+  Future<LedgerEntry> reverse(String entryId, {String note = ''});
+
+  /// Reverse + new contribution with the corrected amount, atomically.
+  Future<LedgerEntry> correct(String entryId, {required Money newAmount, String note = ''});
+
+  Stream<List<LedgerEntry>> watchForChallenge(String challengeId);
+  Stream<List<LedgerEntry>> watchRecent({int limit = 20});
+
+  /// Entries (including reversals) in [from]..[to] inclusive, oldest first.
+  Future<List<LedgerEntry>> between(DateTime from, DateTime to, {String? challengeId});
+
+  /// Entries that have not been reversed (net view for history screens).
+  Future<Set<String>> reversedIds(String challengeId);
+}

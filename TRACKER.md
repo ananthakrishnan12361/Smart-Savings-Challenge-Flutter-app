@@ -6,8 +6,9 @@
 
 ## Resume point
 - **Last updated:** 2026-12-26
-- **Currently on:** Phase 2 finished. Next: Phase 3 (Drift database). Open leftovers: 1.11, 1.12.
-- **Checks at last update:** `flutter analyze` clean, 6 tests pass.
+- **Currently on:** Phase 3 done except 3.2 (tests when v2 exists), 3.5, 3.6. Next: Phase 4 (strategy engine). Leftovers: 1.11, 1.12.
+- **Checks at last update:** `flutter analyze` clean, 25 tests pass.
+- **Tooling gotchas (Windows Smart App Control):** run codegen with `dart run build_runner build --force-jit`; Windows tests use system `winsqlite3` (configured in pubspec `hooks`).
 - **Blockers:** Windows **Developer Mode** must be enabled (Settings â†’ Privacy & security â†’ For developers â†’ Developer Mode). Flutter needs symlinks to build plugins for Android, web and Windows.
 
 ## Decisions (fixed)
@@ -58,11 +59,13 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 ## Phase 3 â€” Database (Drift)
 | # | Task | Status |
 |---|---|---|
-| 3.1 | Tables: challenges, schedules, transactions (ledger), boards, board_items, streaks, achievements, notifications_log, app_settings, entitlements | [ ] |
-| 3.2 | Migration framework + schema export + migration tests | [ ] |
-| 3.3 | Repository interfaces (domain) and implementations (data) | [ ] |
-| 3.4 | CRUD tests | [ ] |
-| 3.5 | Optional encryption at rest (SQLCipher) behind a flag | [ ] |
+| 3.1 | Tables: challenges, schedules, transactions (ledger), boards, board_items, streaks, achievements, notifications_log, app_settings, entitlements | [x] | `core/database/tables.dart`; design rules in DATABASE_SCHEMA.md |
+| 3.2 | Migration framework + schema export + migration tests | [~] | `schemaVersion=1`, `_upgrade` hook, `drift_schemas/` snapshot done. Migration tests start when v2 exists |
+| 3.3 | Repository interfaces (domain) and implementations (data) | [x] | Challenge, Ledger, Board, Settings done. Streak, Achievement, Notification, Entitlement repos arrive with their phases (tables exist) |
+| 3.4 | CRUD tests | [x] | 17 DB tests: CRUD, reversal/correction, duplicate-box prevention, cascade, FK, dedupe key, settings |
+| 3.5 | Optional encryption at rest (SQLCipher) behind a flag | [ ] | Via sqlite3 hook `source: sqlcipher`; decide with Phase 9 backup work |
+| 3.6 | Web assets `sqlite3.wasm` + `drift_worker.js` in `web/` so the DB runs in Chrome | [ ] | Needed when the app first reads the DB (Phase 5) |
+| 3.7 | Riverpod providers for DB and repositories | [x] | `core/database/database_providers.dart` |
 
 ## Phase 4 â€” Savings Strategy Engine (pure Dart)
 | # | Task | Status |
@@ -143,7 +146,7 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 | README.md | [ ] |
 | DEVELOPMENT_SETUP.md | [ ] |
 | ARCHITECTURE.md | [ ] |
-| DATABASE_SCHEMA.md | [ ] |
+| DATABASE_SCHEMA.md | [x] |
 | SAVINGS_STRATEGIES.md | [ ] |
 | NOTIFICATION_LOGIC.md | [ ] |
 | PREMIUM_FEATURES.md | [ ] |
@@ -155,3 +158,4 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 - 2026-12-26 — Developer Mode enabled; sample app runs in Chrome (debug); analyze and test pass.
 
 - 2026-12-26 — Phase 2: theme, money, widgets, router + shell, mock dashboard, tests.
+- 2026-12-26 — Phase 3: Drift schema v1, domain entities, 4 repositories, providers, 17 DB tests, schema snapshot, DATABASE_SCHEMA.md.

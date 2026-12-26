@@ -112,3 +112,15 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Windows only: use the OS-provided, Microsoft-signed SQLite. Windows Smart
+# App Control blocks the unsigned sqlite3.dll that the build hook would
+# otherwise download. Android, iOS and web are unaffected.
+hooks:
+  user_defines:
+    sqlite3:
+      source:
+        windows: system
+        default: sqlite3
+      name:
+        windows: winsqlite3
