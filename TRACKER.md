@@ -6,7 +6,8 @@
 
 ## Resume point
 - **Last updated:** 2026-12-26
-- **Currently on:** Phase 1 finished (only 1.11 and 1.12 left). Next: Phase 2 (UI foundation).
+- **Currently on:** Phase 2 finished. Next: Phase 3 (Drift database). Open leftovers: 1.11, 1.12.
+- **Checks at last update:** `flutter analyze` clean, 6 tests pass.
 - **Blockers:** Windows **Developer Mode** must be enabled (Settings â†’ Privacy & security â†’ For developers â†’ Developer Mode). Flutter needs symlinks to build plugins for Android, web and Windows.
 
 ## Decisions (fixed)
@@ -47,12 +48,12 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 ## Phase 2 â€” UI foundation
 | # | Task | Status |
 |---|---|---|
-| 2.1 | Folder structure (core, features, data, domain, routing) | [ ] |
-| 2.2 | Design system: Material 3 light and dark themes, gradients, spacing and typography tokens | [ ] |
-| 2.3 | Reusable widgets: cards, animated number, circular progress, empty/error/loading states | [ ] |
-| 2.4 | GoRouter + bottom navigation (Home, Challenges, Board, Analytics, Settings) | [ ] |
-| 2.5 | Money formatter (multi-currency, Indian grouping) | [ ] |
-| 2.6 | Dashboard (mock data, UI development only) | [ ] |
+| 2.1 | Folder structure (core, features, data, domain, routing) | [x] | `data/` and `domain/` folders are created in Phase 3 when first used |
+| 2.2 | Design system: Material 3 light and dark themes, gradients, spacing and typography tokens | [x] | `core/theme/`, `core/constants/app_spacing.dart` |
+| 2.3 | Reusable widgets: cards, animated number, circular progress, empty/error/loading states | [x] | `core/widgets/`: AnimatedMoneyText, ProgressRing, StatChip, SectionHeader, EmptyState/Loading/Error, ResponsiveBody |
+| 2.4 | GoRouter + bottom navigation (Home, Challenges, Board, Analytics, Settings) | [x] | `routing/`, StatefulShellRoute keeps each tab's state |
+| 2.5 | Money formatter (multi-currency, Indian grouping) | [x] | `core/money/`, 5 unit tests |
+| 2.6 | Dashboard (mock data, UI development only) | [x] | Mock lives only in `features/dashboard/application/dashboard_providers.dart`; replaced in Phase 5 |
 
 ## Phase 3 â€” Database (Drift)
 | # | Task | Status |
@@ -153,3 +154,4 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 - 2026-12-26 â€” Environment installed; project created; dependencies added; tracker created.
 - 2026-12-26 — Developer Mode enabled; sample app runs in Chrome (debug); analyze and test pass.
 
+- 2026-12-26 — Phase 2: theme, money, widgets, router + shell, mock dashboard, tests.
