@@ -40,11 +40,17 @@ class Money extends Equatable implements Comparable<Money> {
   /// "₹1,00,000" — decimals only if present. [compact] gives "₹1L".
   String format({bool compact = false, bool forceDecimals = false}) {
     if (compact) {
-      return NumberFormat.compactCurrency(
-        locale: currency.locale,
-        symbol: currency.symbol,
-        decimalDigits: 1,
-      ).format(minor / currency.minorPerMajor);
+      final major = minor.abs() ~/ currency.minorPerMajor;
+      if (major >= 1000) {
+        final s = NumberFormat.compactCurrency(
+          locale: currency.locale,
+          symbol: currency.symbol,
+          decimalDigits: 1,
+        ).format(minor / currency.minorPerMajor);
+        return s.replaceAll(RegExp(r'\.0(?=\D|$)'), '');
+      }
+      // Small amounts read better as plain numbers: "₹20", "₹99.5".
+      return format(forceDecimals: false);
     }
     final hasFraction = minor % currency.minorPerMajor != 0;
     final f = NumberFormat.currency(

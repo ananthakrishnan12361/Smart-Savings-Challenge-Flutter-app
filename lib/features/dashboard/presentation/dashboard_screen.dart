@@ -338,6 +338,29 @@ class _TodayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    if (s.todayTarget.minor == 0) {
+      // Board-style challenges have no daily target: just show what was saved today.
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Row(
+            children: [
+              const Icon(Icons.today_rounded),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text('Saved today', style: t.textTheme.titleMedium),
+              ),
+              Text(
+                s.todayDone.format(),
+                style: t.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final p = s.todayTarget.minor == 0
         ? 0.0
         : (s.todayDone.minor / s.todayTarget.minor).clamp(0.0, 1.0);

@@ -3,6 +3,7 @@ import 'package:smart_savings_challenge/core/money/currency.dart';
 import 'package:smart_savings_challenge/core/money/money.dart';
 
 void main() {
+  compactTests();
   test('INR uses Indian digit grouping', () {
     expect(Money.major(100000).format(), '₹1,00,000');
     expect(Money.major(32500).format(), '₹32,500');
@@ -27,5 +28,13 @@ void main() {
 
   test('JPY has no decimals', () {
     expect(Money.major(1500, Currency.jpy).minor, 1500);
+  });
+}
+
+void compactTests() {
+  test('compact format drops useless decimals', () {
+    expect(Money.major(20).format(compact: true), '₹20');
+    expect(Money.major(100000).format(compact: true), '₹1L');
+    expect(const Money(0).format(compact: true), '₹0');
   });
 }
