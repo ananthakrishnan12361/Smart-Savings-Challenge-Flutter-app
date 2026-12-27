@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/calendar.dart';
+import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/progress_ring.dart';
+import '../../../../core/widgets/ui_kit.dart';
 import '../../../../domain/entities/enums.dart';
 import '../../../../domain/usecases/overview_usecase.dart';
 
@@ -55,85 +59,123 @@ class ChallengeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final c = overview.challenge;
+    final inv = c.category == EntryKind.investment;
+    final st = statusStyle(c.status);
+    final done = c.status == ChallengeStatus.completed;
+    final ringColor = done
+        ? AppColors.primary
+        : inv
+        ? AppColors.warning
+        : AppColors.accent;
+    final streak = overview.streak.currentStreak;
+    final missed = overview.streak.missedCount;
+    final today = dateOnly(DateTime.now());
+    final showNext =
+        c.status == ChallengeStatus.active && overview.nextDue != null;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      c.title,
-                      style: t.textTheme.titleMedium,
+              ProgressRing(
+                percent: overview.percent,
+                size: 64,
+                strokeWidth: 7,
+                trackColor: t.colorScheme.onSurface.withValues(alpha: 0.09),
+                colors: [ringColor, ringColor.withValues(alpha: 0.65)],
+                child: done
+                    ? Icon(Icons.check_rounded, color: ringColor, size: 28)
+                    : Text(
+                        '${overview.percent.toStringAsFixed(0)}%',
+                        style: t.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            c.title,
+                            style: t.textTheme.titleMedium,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (c.status != ChallengeStatus.active) ...[
+                          const SizedBox(width: 8),
+                          StatusChip(c.status),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${strategyLabel(c.strategyType)} • ${inv ? 'Investment' : 'Savings'}',
+                      style: t.textTheme.bodySmall?.copyWith(
+                        color: t.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: overview.saved.format(),
+                            style: t.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          TextSpan(
+                            text: ' of ${c.target.format()}',
+                            style: t.textTheme.bodySmall?.copyWith(
+                              color: t.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  StatusChip(c.status),
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text(
-                '${strategyLabel(c.strategyType)} • ${c.category == EntryKind.investment ? 'Investment' : 'Savings'}',
-                style: t.textTheme.bodySmall?.copyWith(
-                  color: t.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 14),
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: overview.percent / 100),
-                duration: const Duration(milliseconds: 800),
-                curve: Curves.easeOutCubic,
-                builder: (_, v, _) => ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(value: v, minHeight: 10),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Text(
-                    overview.saved.format(),
-                    style: t.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    ' of ${c.target.format()}',
-                    style: t.textTheme.bodySmall,
-                  ),
-                  const Spacer(),
-                  const Icon(
-                    Icons.local_fire_department_rounded,
-                    size: 18,
-                    color: AppColors.warning,
-                  ),
-                  const SizedBox(width: 2),
-                  Text(
-                    '${overview.streak.currentStreak}',
-                    style: t.textTheme.labelLarge,
-                  ),
-                  if (overview.streak.missedCount > 0) ...[
-                    const SizedBox(width: 10),
-                    const Icon(
-                      Icons.schedule_rounded,
-                      size: 16,
-                      color: AppColors.danger,
-                    ),
-                    const SizedBox(width: 2),
-                    Text(
-                      '${overview.streak.missedCount}',
-                      style: t.textTheme.labelLarge?.copyWith(
-                        color: AppColors.danger,
+                    if (streak >= 3 || missed > 0 || showNext) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (streak >= 3)
+                            Pill(
+                              '$streak',
+                              icon: Icons.local_fire_department_rounded,
+                              color: AppColors.warning,
+                            ),
+                          if (missed > 0)
+                            Pill(
+                              '$missed missed',
+                              icon: Icons.schedule_rounded,
+                              color: AppColors.danger,
+                            ),
+                          if (showNext)
+                            Pill(
+                              '${relativeDay(overview.nextDue!, today)}'
+                              '${overview.nextDueAmount == null ? '' : ' • ${overview.nextDueAmount!.format()}'}',
+                              icon: Icons.event_rounded,
+                              color: st.color == AppColors.success
+                                  ? t.colorScheme.primary
+                                  : st.color,
+                            ),
+                        ],
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ],
           ),

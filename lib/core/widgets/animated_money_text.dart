@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../money/money.dart';
+import 'ui_kit.dart';
 
 /// Counts up to [value] whenever it changes.
 class AnimatedMoneyText extends StatelessWidget {
@@ -9,12 +10,16 @@ class AnimatedMoneyText extends StatelessWidget {
     required this.value,
     this.style,
     this.compact = false,
+    this.whole = false,
     this.duration = const Duration(milliseconds: 900),
   });
 
   final Money value;
   final TextStyle? style;
   final bool compact;
+
+  /// Rounds to whole major units (headline figures).
+  final bool whole;
   final Duration duration;
 
   @override
@@ -24,7 +29,10 @@ class AnimatedMoneyText extends StatelessWidget {
       duration: duration,
       curve: Curves.easeOutCubic,
       builder: (context, v, _) => Text(
-        Money(v.round(), value.currency).format(compact: compact),
+        (whole
+                ? Money(v.round(), value.currency).whole
+                : Money(v.round(), value.currency))
+            .format(compact: compact),
         style: style,
       ),
     );

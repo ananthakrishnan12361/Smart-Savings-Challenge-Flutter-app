@@ -12,7 +12,7 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/progress_ring.dart';
 import '../../../core/widgets/responsive_body.dart';
 import '../../../core/widgets/state_views.dart';
-import '../../../core/widgets/stat_chip.dart';
+import '../../../core/widgets/ui_kit.dart';
 import '../../../domain/engines/goal_prediction.dart';
 import '../../../domain/engines/streak_engine.dart';
 import '../../../domain/entities/enums.dart';
@@ -64,6 +64,57 @@ class _Detail extends ConsumerWidget {
         title: Text(c.title, overflow: TextOverflow.ellipsis),
         actions: [_Menu(o: o)],
       ),
+      bottomNavigationBar: SafeArea(
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppSpacing.maxContentWidth,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.md,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: FilledButton.icon(
+                      onPressed: canAdd
+                          ? () =>
+                                showAddSavingsSheet(context, challengeId: c.id)
+                          : null,
+                      icon: const Icon(Icons.add_rounded),
+                      label: const Text('Add savings'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                      onPressed: isBoard
+                          ? () => context.go('/board?challenge=${c.id}')
+                          : () => context.push('/challenge/${c.id}/history'),
+                      icon: Icon(
+                        isBoard
+                            ? Icons.grid_view_rounded
+                            : Icons.history_rounded,
+                      ),
+                      label: Text(isBoard ? 'Board' : 'History'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
       body: SafeArea(
         child: ResponsiveBody(
           child: ListView(
@@ -71,7 +122,7 @@ class _Detail extends ConsumerWidget {
               AppSpacing.lg,
               0,
               AppSpacing.lg,
-              AppSpacing.xxl,
+              AppSpacing.xl,
             ),
             children: [
               if (c.status == ChallengeStatus.paused)
@@ -93,95 +144,47 @@ class _Detail extends ConsumerWidget {
                   text: 'Cancelled. History is kept.',
                 ),
               _Hero(o: o),
-              const SizedBox(height: AppSpacing.lg),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: canAdd
-                          ? () =>
-                                showAddSavingsSheet(context, challengeId: c.id)
-                          : null,
-                      icon: const Icon(Icons.add_rounded),
-                      label: const Text('Add savings'),
-                    ),
+              const SizedBox(height: AppSpacing.md),
+              StatStrip(
+                items: [
+                  StatStripItem(
+                    icon: Icons.today_rounded,
+                    value: o.stats.today.format(compact: true),
+                    label: 'Today',
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
-                      ),
-                      onPressed: isBoard
-                          ? () => context.go('/board?challenge=${c.id}')
-                          : () => context.push('/challenge/${c.id}/history'),
-                      icon: Icon(
-                        isBoard
-                            ? Icons.grid_view_rounded
-                            : Icons.history_rounded,
-                      ),
-                      label: Text(isBoard ? 'Open board' : 'History'),
-                    ),
+                  StatStripItem(
+                    icon: Icons.date_range_rounded,
+                    value: o.stats.thisWeek.format(compact: true),
+                    label: 'This week',
+                  ),
+                  StatStripItem(
+                    icon: Icons.calendar_month_rounded,
+                    value: o.stats.thisMonth.format(compact: true),
+                    label: 'This month',
+                  ),
+                  StatStripItem(
+                    icon: Icons.trending_up_rounded,
+                    value: o.stats.highest.format(compact: true),
+                    label: 'Highest',
+                    color: AppColors.success,
                   ),
                 ],
               ),
+              const SizedBox(height: AppSpacing.md),
+              _PredictionCard(o: o, today: today),
+              const SizedBox(height: AppSpacing.md),
+              _StreakCard(o: o),
+              if (c.description.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.lg),
+                Text(c.description, style: t.textTheme.bodyMedium),
+              ],
               if (isBoard) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.sm),
                 TextButton.icon(
                   onPressed: () => context.push('/challenge/${c.id}/history'),
                   icon: const Icon(Icons.history_rounded),
                   label: const Text('Transaction history'),
                 ),
-              ],
-              const SizedBox(height: AppSpacing.lg),
-              _PredictionCard(o: o, today: today),
-              const SizedBox(height: AppSpacing.md),
-              _StreakCard(o: o),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: StatChip(
-                      icon: Icons.today_rounded,
-                      value: o.stats.today.format(),
-                      label: 'Today',
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: StatChip(
-                      icon: Icons.date_range_rounded,
-                      value: o.stats.thisWeek.format(),
-                      label: 'This week',
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: StatChip(
-                      icon: Icons.calendar_month_rounded,
-                      value: o.stats.thisMonth.format(),
-                      label: 'This month',
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: StatChip(
-                      icon: Icons.trending_up_rounded,
-                      value: o.stats.highest.format(),
-                      label:
-                          'Highest • avg ${o.stats.averageDaily.format()}/day',
-                      color: AppColors.success,
-                    ),
-                  ),
-                ],
-              ),
-              if (c.description.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.lg),
-                Text(c.description, style: t.textTheme.bodyMedium),
               ],
               const SizedBox(height: AppSpacing.lg),
               Text(
@@ -229,54 +232,129 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final c = o.challenge;
+    final p = o.prediction;
+    final finish = p.estimatedDate == null
+        ? null
+        : p.basis == PredictionBasis.completed
+        ? 'Done'
+        : formatDate(p.estimatedDate!);
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.xl),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         gradient: AppColors.heroGradient,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
       ),
-      child: Row(
+      child: Column(
         children: [
-          ProgressRing(
-            percent: o.percent,
-            size: 116,
-            strokeWidth: 12,
-            child: Text(
-              '${o.percent.toStringAsFixed(o.percent < 10 && o.percent > 0 ? 1 : 0)}%',
-              style: t.titleLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.xl),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                StatusChip(o.challenge.status),
-                const SizedBox(height: 8),
-                Text(
-                  'Saved',
-                  style: t.bodySmall?.copyWith(color: Colors.white70),
-                ),
-                AnimatedMoneyText(
-                  value: o.saved,
-                  style: t.headlineSmall?.copyWith(
+          Row(
+            children: [
+              ProgressRing(
+                percent: o.percent,
+                size: 96,
+                strokeWidth: 10,
+                child: Text(
+                  '${o.percent.toStringAsFixed(o.percent < 10 && o.percent > 0 ? 1 : 0)}%',
+                  style: t.titleLarge?.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  'Target ${o.challenge.target.format()}',
-                  style: t.bodyMedium?.copyWith(color: Colors.white),
+              ),
+              const SizedBox(width: AppSpacing.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            statusStyle(c.status).label,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            strategyLabel(c.strategyType),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.labelMedium?.copyWith(
+                              color: Colors.white70,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Saved',
+                      style: t.bodySmall?.copyWith(color: Colors.white70),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: AnimatedMoneyText(
+                        value: o.saved,
+                        style: t.headlineSmall?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  'Remaining ${o.remaining.format()}',
-                  style: t.bodyMedium?.copyWith(color: Colors.white70),
-                ),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            children: [
+              _HeroFact('Target', c.target.format()),
+              _HeroFact('Remaining', o.remaining.format()),
+              if (finish != null) _HeroFact('Finish', finish),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroFact extends StatelessWidget {
+  const _HeroFact(this.label, this.value);
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: t.labelSmall?.copyWith(color: Colors.white60)),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: t.titleSmall?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -321,31 +399,37 @@ class _PredictionCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            Icon(icon, color: t.colorScheme.primary),
+            IconBadge(icon: icon, color: t.colorScheme.primary),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: t.textTheme.titleSmall),
-                  Text(body, style: t.textTheme.bodySmall),
-                  if (p.isBehind)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        'Behind schedule by ${p.behindBy!.format()}',
-                        style: t.textTheme.bodySmall?.copyWith(
-                          color: AppColors.danger,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                  Text(
+                    body,
+                    style: t.textTheme.bodySmall?.copyWith(
+                      color: t.colorScheme.onSurfaceVariant,
                     ),
-                  if (o.nextDue != null)
+                  ),
+                  if (p.isBehind || o.nextDue != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        'Next: ${relativeDay(o.nextDue!, today)} • ${o.nextDueAmount!.format()}',
-                        style: t.textTheme.bodySmall,
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (p.isBehind)
+                            Pill(
+                              'Behind ${p.behindBy!.format()}',
+                              color: AppColors.danger,
+                            ),
+                          if (o.nextDue != null)
+                            Pill(
+                              'Next ${relativeDay(o.nextDue!, today)} • ${o.nextDueAmount!.format()}',
+                              icon: Icons.event_rounded,
+                            ),
+                        ],
                       ),
                     ),
                 ],
@@ -375,44 +459,51 @@ class _StreakCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(
-                  Icons.local_fire_department_rounded,
+                const IconBadge(
+                  icon: Icons.local_fire_department_rounded,
                   color: AppColors.warning,
                 ),
-                const SizedBox(width: 8),
-                Text('Streak', style: t.textTheme.titleMedium),
-                const Spacer(),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Streak', style: t.textTheme.titleMedium),
+                      Text(
+                        'Scheduled contributions confirmed in a row',
+                        style: t.textTheme.bodySmall?.copyWith(
+                          color: t.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 Text(
                   '${s.currentStreak}',
-                  style: t.textTheme.headlineSmall?.copyWith(
+                  style: t.textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Counts scheduled contributions you confirmed, in a row.',
-              style: t.textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                _Pill('Best ${s.longestStreak}'),
-                _Pill('On schedule ${s.adherencePercent.toStringAsFixed(0)}%'),
-                _Pill(
+                Pill('Best ${s.longestStreak}'),
+                Pill('On schedule ${s.adherencePercent.toStringAsFixed(0)}%'),
+                Pill(
                   'Weeks fully met ${s.weeklyConsistencyPercent.toStringAsFixed(0)}%',
                 ),
-                _Pill(
+                Pill(
                   'Missed ${s.missedCount}',
                   color: s.missedCount > 0 ? AppColors.danger : null,
                 ),
               ],
             ),
             if (next != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: s.currentStreak / next),
                 duration: const Duration(milliseconds: 700),
@@ -432,33 +523,13 @@ class _StreakCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   'Last contribution ${formatDate(s.lastContributionDate!)}',
-                  style: t.textTheme.bodySmall,
+                  style: t.textTheme.bodySmall?.copyWith(
+                    color: t.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill(this.text, {this.color});
-  final String text;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = color ?? Theme.of(context).colorScheme.primary;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(color: c, fontWeight: FontWeight.w600, fontSize: 12),
       ),
     );
   }
