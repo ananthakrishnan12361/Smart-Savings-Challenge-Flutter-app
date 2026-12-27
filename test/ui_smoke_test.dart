@@ -73,6 +73,24 @@ void main() {
         ]) {
           await visit(p);
         }
+        // Every strategy variant of the create form.
+        page = '/challenges/new (strategies)';
+        router.go('/challenges/new');
+        await settle(tester, rounds: 6);
+        for (final name in const [
+          'Fixed daily savings',
+          'Progressive daily savings',
+          'Weekly savings',
+          'Monthly savings',
+          '52-week challenge',
+          'Custom schedule',
+          'Number savings board',
+        ]) {
+          page = '/challenges/new ($name)';
+          await tester.ensureVisible(find.text(name));
+          await tester.tap(find.text(name));
+          await settle(tester, rounds: 4);
+        }
         for (final id in ids) {
           await visit('/challenge/$id');
           await visit('/challenge/$id/history');

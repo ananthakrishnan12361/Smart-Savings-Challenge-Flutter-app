@@ -12,7 +12,9 @@ import '../../../core/utils/calendar.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/money_field.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/responsive_body.dart';
+import '../../../core/widgets/ui_kit.dart';
 import '../../../domain/entities/enums.dart';
 import '../../../domain/entities/failures.dart';
 import '../../../domain/strategies/number_board_strategy.dart';
@@ -198,8 +200,32 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
     }
     final strategy = ref.watch(strategyRegistryProvider).forType(_type);
 
+    final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('New challenge')),
+      bottomNavigationBar: SafeArea(
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppSpacing.maxContentWidth,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.md,
+              ),
+              child: FilledButton.icon(
+                onPressed: (_busy || plan == null) ? null : _save,
+                icon: const Icon(Icons.flag_rounded),
+                label: const Text('Create challenge'),
+              ),
+            ),
+          ),
+        ),
+      ),
       body: SafeArea(
         child: ResponsiveBody(
           child: Form(
@@ -207,61 +233,62 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
-                0,
+                AppSpacing.sm,
                 AppSpacing.lg,
-                AppSpacing.xxl,
+                AppSpacing.xl,
               ),
               children: [
-                TextFormField(
-                  controller: _title,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Challenge name',
-                    hintText: 'e.g. Annual savings board',
-                  ),
-                  validator: (v) => (v ?? '').trim().isEmpty
-                      ? 'Give your challenge a name'
-                      : null,
-                  onChanged: (_) => setState(() {}),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _desc,
-                  decoration: const InputDecoration(
-                    labelText: 'Description (optional)',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
+                _Section(
+                  title: 'Basics',
+                  icon: Icons.edit_note_rounded,
                   children: [
-                    Expanded(
-                      child: DropdownButtonFormField<Currency>(
-                        isExpanded: true,
-                        initialValue: _currency,
-                        decoration: const InputDecoration(
-                          labelText: 'Currency',
-                        ),
-                        items: [
-                          for (final c in Currency.supported)
-                            DropdownMenuItem(
-                              value: c,
-                              child: Text('${c.code} ${c.symbol.trim()}'),
-                            ),
-                        ],
-                        onChanged: (v) => setState(() => _currency = v!),
+                    TextFormField(
+                      controller: _title,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                        labelText: 'Challenge name',
+                        hintText: 'e.g. Annual savings board',
+                      ),
+                      validator: (v) => (v ?? '').trim().isEmpty
+                          ? 'Give your challenge a name'
+                          : null,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextFormField(
+                      controller: _desc,
+                      decoration: const InputDecoration(
+                        labelText: 'Description (optional)',
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
+                    const SizedBox(height: AppSpacing.md),
+                    DropdownButtonFormField<Currency>(
+                      isExpanded: true,
+                      initialValue: _currency,
+                      decoration: const InputDecoration(labelText: 'Currency'),
+                      items: [
+                        for (final c in Currency.supported)
+                          DropdownMenuItem(
+                            value: c,
+                            child: Text('${c.code} ${c.symbol.trim()}'),
+                          ),
+                      ],
+                      onChanged: (v) => setState(() => _currency = v!),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    SizedBox(
+                      width: double.infinity,
                       child: SegmentedButton<EntryKind>(
                         showSelectedIcon: false,
                         segments: const [
                           ButtonSegment(
                             value: EntryKind.savings,
+                            icon: Icon(Icons.savings_rounded),
                             label: Text('Savings'),
                           ),
                           ButtonSegment(
                             value: EntryKind.investment,
+                            icon: Icon(Icons.trending_up_rounded),
                             label: Text('Invest'),
                           ),
                         ],
@@ -272,41 +299,72 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
-                Text(
-                  'Strategy',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                const SizedBox(height: AppSpacing.lg),
+                _Section(
+                  title: 'Strategy',
+                  icon: Icons.route_rounded,
                   children: [
-                    for (final s in ref.watch(strategyRegistryProvider).all)
-                      ChoiceChip(
-                        label: Text(s.displayName),
-                        selected: _type == s.type,
-                        onSelected: (_) => setState(() => _type = s.type),
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        final w = (box.maxWidth - AppSpacing.sm) / 2;
+                        return Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
+                          children: [
+                            for (final st
+                                in ref.watch(strategyRegistryProvider).all)
+                              SizedBox(
+                                width: w,
+                                child: _StrategyTile(
+                                  icon: _strategyIcon(st.type),
+                                  label: st.displayName,
+                                  selected: _type == st.type,
+                                  onTap: () => setState(() => _type = st.type),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: t.colorScheme.primary.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusSm,
+                        ),
                       ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.lightbulb_outline_rounded,
+                            size: 18,
+                            color: t.colorScheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              strategy.description,
+                              style: t.textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  strategy.description,
-                  style: Theme.of(context).textTheme.bodySmall,
+                const SizedBox(height: AppSpacing.lg),
+                _Section(
+                  title: 'Plan',
+                  icon: Icons.tune_rounded,
+                  children: _strategyFields(),
                 ),
-                const SizedBox(height: 16),
-                ..._strategyFields(),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.lg),
                 _reminderRow(),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
                 _PreviewCard(plan: plan, error: error, currency: _currency),
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  onPressed: (_busy || plan == null) ? null : _save,
-                  icon: const Icon(Icons.flag_rounded),
-                  label: const Text('Create challenge'),
-                ),
               ],
             ),
           ),
@@ -314,6 +372,16 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
       ),
     );
   }
+
+  static IconData _strategyIcon(StrategyType t) => switch (t) {
+    StrategyType.numberBoard => Icons.grid_view_rounded,
+    StrategyType.fixedDaily => Icons.today_rounded,
+    StrategyType.progressiveDaily => Icons.trending_up_rounded,
+    StrategyType.weekly => Icons.view_week_rounded,
+    StrategyType.monthly => Icons.calendar_month_rounded,
+    StrategyType.fiftyTwoWeek => Icons.event_repeat_rounded,
+    StrategyType.custom => Icons.tune_rounded,
+  };
 
   Widget _money(
     String key,
@@ -343,21 +411,19 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
     ),
   );
 
-  Widget _dateButton(
+  Widget _dateTile(
     String label,
     DateTime? value,
-    ValueChanged<DateTime?> onPick,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
-          alignment: Alignment.centerLeft,
-        ),
-        icon: const Icon(Icons.calendar_today_rounded, size: 18),
-        label: Text('$label: ${value == null ? 'none' : formatDate(value)}'),
-        onPressed: () async {
+    ValueChanged<DateTime?> onPick, {
+    bool clearable = false,
+  }) {
+    final t = Theme.of(context);
+    return Material(
+      color: t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        onTap: () async {
           final d = await showDatePicker(
             context: context,
             initialDate: value ?? _start,
@@ -366,15 +432,81 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
           );
           if (d != null) onPick(dateOnly(d));
         },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.calendar_today_rounded,
+                size: 18,
+                color: t.colorScheme.primary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: t.textTheme.labelSmall?.copyWith(
+                        color: t.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(
+                      value == null ? 'None' : formatDate(value),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.textTheme.titleSmall,
+                    ),
+                  ],
+                ),
+              ),
+              if (clearable && value != null)
+                InkWell(
+                  onTap: () => onPick(null),
+                  child: const Padding(
+                    padding: EdgeInsets.all(4),
+                    child: Icon(Icons.close_rounded, size: 18),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
+  Widget _datesRow({bool withEnd = true}) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: withEnd
+        ? Row(
+            children: [
+              Expanded(
+                child: _dateTile(
+                  'Start date',
+                  _start,
+                  (d) => setState(() => _start = d!),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: _dateTile(
+                  'End date (optional)',
+                  _end,
+                  (d) => setState(() => _end = d),
+                  clearable: true,
+                ),
+              ),
+            ],
+          )
+        : _dateTile('Start date', _start, (d) => setState(() => _start = d!)),
+  );
+
   List<Widget> _strategyFields() {
-    final startEnd = [
-      _dateButton('Start date', _start, (d) => setState(() => _start = d!)),
-      _dateButton('End date', _end, (d) => setState(() => _end = d)),
-    ];
+    final startEnd = [_datesRow()];
     switch (_type) {
       case StrategyType.numberBoard:
         return [
@@ -399,7 +531,7 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
             ],
             onChanged: (v) => setState(() => _algo = v!),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
           if (_algo == BoardAlgorithm.linear) ...[
             _money('min', 'Minimum amount'),
             _money('inc', 'Increment'),
@@ -439,6 +571,7 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
             ],
             onChanged: (v) => setState(() => _boardFreq = v!),
           ),
+          const SizedBox(height: AppSpacing.sm),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Shuffle boxes'),
@@ -446,12 +579,7 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
             value: _shuffle,
             onChanged: (v) => setState(() => _shuffle = v),
           ),
-          _dateButton('Start date', _start, (d) => setState(() => _start = d!)),
-          _dateButton(
-            'End date (optional)',
-            _end,
-            (d) => setState(() => _end = d),
-          ),
+          _datesRow(),
         ];
       case StrategyType.fixedDaily:
         return [_money('amount', 'Daily amount'), ...startEnd];
@@ -460,7 +588,7 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
           _money('startAmt', 'Day 1 amount'),
           _money('step', 'Increase per day', required: false),
           _number('days', 'Number of days'),
-          _dateButton('Start date', _start, (d) => setState(() => _start = d!)),
+          _datesRow(withEnd: false),
         ];
       case StrategyType.weekly:
         return [
@@ -505,7 +633,7 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
             value: _reverse,
             onChanged: (v) => setState(() => _reverse = v),
           ),
-          _dateButton('Start date', _start, (d) => setState(() => _start = d!)),
+          _datesRow(withEnd: false),
         ];
       case StrategyType.custom:
         return [
@@ -554,34 +682,156 @@ class _CreateChallengeScreenState extends ConsumerState<CreateChallengeScreen> {
 
   Widget _reminderRow() => Card(
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
       child: Row(
         children: [
-          const Icon(Icons.alarm_rounded),
-          const SizedBox(width: 12),
+          IconBadge(
+            icon: Icons.alarm_rounded,
+            color: _remind ? AppColors.primary : AppColors.warning,
+            size: 36,
+          ),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
-            child: Text(
-              _remind
-                  ? 'Remind me at ${_time.format(context)}'
-                  : 'No reminders',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _remind
+                      ? 'Remind me at ${_time.format(context)}'
+                      : 'No reminders',
+                ),
+                if (_remind)
+                  InkWell(
+                    onTap: () async {
+                      final t = await showTimePicker(
+                        context: context,
+                        initialTime: _time,
+                      );
+                      if (t != null) setState(() => _time = t);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                        'Change time',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
-          if (_remind)
-            TextButton(
-              onPressed: () async {
-                final t = await showTimePicker(
-                  context: context,
-                  initialTime: _time,
-                );
-                if (t != null) setState(() => _time = t);
-              },
-              child: const Text('Change'),
-            ),
           Switch(value: _remind, onChanged: (v) => setState(() => _remind = v)),
         ],
       ),
     ),
   );
+}
+
+class _Section extends StatelessWidget {
+  const _Section({
+    required this.title,
+    required this.icon,
+    required this.children,
+  });
+  final String title;
+  final IconData icon;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 20, color: t.colorScheme.primary),
+                const SizedBox(width: 8),
+                Text(title, style: t.textTheme.titleMedium),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StrategyTile extends StatelessWidget {
+  const _StrategyTile({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final c = t.colorScheme.primary;
+    return Material(
+      color: selected
+          ? c.withValues(alpha: 0.16)
+          : t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.md,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+            border: Border.all(
+              color: selected ? c : Colors.transparent,
+              width: 1.5,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 22,
+                color: selected ? c : t.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.textTheme.labelLarge?.copyWith(
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ),
+              if (selected)
+                Icon(Icons.check_circle_rounded, size: 18, color: c),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _PreviewCard extends StatelessWidget {
@@ -621,47 +871,62 @@ class _PreviewCard extends StatelessWidget {
         .take(8)
         .map((i) => i.amount.format(compact: true))
         .join('  •  ');
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Preview',
-              style: t.textTheme.labelLarge?.copyWith(
-                color: t.colorScheme.primary,
-              ),
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        gradient: AppColors.heroGradient,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Preview',
+            style: t.textTheme.labelLarge?.copyWith(color: AppColors.accent),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${p.count} ${p.isBoard ? 'boxes' : 'contributions'} • Total ${p.total.format()}',
+            style: t.textTheme.titleMedium?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
             ),
-            const SizedBox(height: 8),
+          ),
+          if (!p.isBoard) ...[
+            const SizedBox(height: 4),
             Text(
-              '${p.count} ${p.isBoard ? 'boxes' : 'contributions'} • Total ${p.total.format()}',
-              style: t.textTheme.titleMedium,
+              '${formatDate(p.items.first.dueDate!)}  →  ${formatDate(p.items.last.dueDate!)}',
+              style: t.textTheme.bodySmall?.copyWith(color: Colors.white70),
             ),
-            if (!p.isBoard) ...[
-              const SizedBox(height: 4),
-              Text(
-                '${formatDate(p.items.first.dueDate!)}  →  ${formatDate(p.items.last.dueDate!)}',
-                style: t.textTheme.bodySmall,
-              ),
-            ],
-            const SizedBox(height: 8),
-            Text(
-              '$preview${p.count > 8 ? '  …' : ''}',
-              style: t.textTheme.bodySmall,
-            ),
-            for (final w in p.warnings) ...[
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  const Icon(Icons.auto_fix_high_rounded, size: 16),
-                  const SizedBox(width: 6),
-                  Expanded(child: Text(w, style: t.textTheme.bodySmall)),
-                ],
-              ),
-            ],
           ],
-        ),
+          const SizedBox(height: 10),
+          Text(
+            '$preview${p.count > 8 ? '  …' : ''}',
+            style: t.textTheme.bodySmall?.copyWith(color: Colors.white),
+          ),
+          for (final w in p.warnings) ...[
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.auto_fix_high_rounded,
+                  size: 16,
+                  color: Colors.white70,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    w,
+                    style: t.textTheme.bodySmall?.copyWith(
+                      color: Colors.white70,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

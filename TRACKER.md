@@ -6,7 +6,7 @@
 
 ## Resume point
 - **Last updated:** 2026-12-27
-- **Currently on:** Phases 1-11 done in code; UI redesign done for all main pages (R.12 create form polish open). Remaining work needs the user or accounts: physical-device run (11.4), Play Store listing/assets (11.5), Google Drive OAuth credentials, Play Console product for Premium (price shown: ₹49, set in `lib/core/constants/premium_pricing.dart`). Leftovers: 1.11, 1.12, 3.2, 3.5.
+- **Currently on:** Phases 1-11 done in code; UI redesign done for all pages. Remaining work needs the user or accounts: physical-device run (11.4), Play Store listing/assets (11.5), Google Drive OAuth credentials, Play Console product for Premium (price shown: ₹49, set in `lib/core/constants/premium_pricing.dart`). Leftovers: 1.11, 1.12, 3.2, 3.5.
 - **Checks at last update:** `flutter analyze` clean, 182 tests pass (incl. UI smoke test at phone size, 1.4x text).
 - **Tooling gotchas (Windows Smart App Control):** codegen with `dart run build_runner build --force-jit`; Windows tests use system `winsqlite3` (pubspec `hooks`); release APK/web builds only work on GitHub Actions (local gen_snapshot/font-subset are blocked); debug APK works locally.
 - **Test gotchas:** widget tests must run DB work through `dbOp()` and call `shutDown()`; override `notificationGatewayProvider` and `fileGatewayProvider`; `scrollUntilVisible` stops once an item is built, so also call `ensureVisible` before tapping; use `BackupCrypto(iterations: 2000)` in tests.
@@ -158,7 +158,7 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 | R.9 | Premium | [x] | Hero with price from `PremiumPricing` (₹49, editable in one place) |
 | R.10 | Achievements, Notifications | [x] | Progress hero, Earned / In progress sections, icon badges |
 | R.11 | Empty/error states | [x] | Scrollable so large text never overflows |
-| R.12 | Create challenge form | [ ] | Verified overflow-free; visual polish still open |
+| R.12 | Create challenge form | [x] | Sections (Basics, Strategy tiles, Plan), side-by-side date tiles, gradient preview, sticky Create button; input labels now sit inside filled fields app-wide |
 
 ## Documentation
 | File | Status |
