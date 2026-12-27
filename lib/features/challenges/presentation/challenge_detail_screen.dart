@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/calendar.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/animated_money_text.dart';
+import 'widgets/plan_board_card.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/progress_ring.dart';
 import '../../../core/widgets/responsive_body.dart';
@@ -176,6 +177,10 @@ class _Detail extends ConsumerWidget {
               _PredictionCard(o: o, today: today),
               const SizedBox(height: AppSpacing.md),
               _StreakCard(o: o),
+              if (!isBoard) ...[
+                const SizedBox(height: AppSpacing.md),
+                PlanBoardCard(o: o),
+              ],
               if (c.description.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.lg),
                 Text(c.description, style: t.textTheme.bodyMedium),
