@@ -30,6 +30,8 @@ abstract interface class LedgerRepository {
   Future<LedgerEntry> correct(String entryId, {required Money newAmount, String note = ''});
 
   Stream<List<LedgerEntry>> watchForChallenge(String challengeId);
+  Future<List<LedgerEntry>> forChallenge(String challengeId);
+  Future<List<LedgerEntry>> recent({int limit = 20});
   Stream<List<LedgerEntry>> watchRecent({int limit = 20});
 
   /// Entries (including reversals) in [from]..[to] inclusive, oldest first.

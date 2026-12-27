@@ -230,6 +230,12 @@ class DriftLedgerRepository implements LedgerRepository {
   }
 
   @override
+  Future<List<LedgerEntry>> forChallenge(String challengeId) => watchForChallenge(challengeId).first;
+
+  @override
+  Future<List<LedgerEntry>> recent({int limit = 20}) => watchRecent(limit: limit).first;
+
+  @override
   Stream<List<LedgerEntry>> watchRecent({int limit = 20}) {
     final q = _db.select(_db.ledgerEntries)
       ..where((t) => t.entryType.equals(EntryType.reversal.name).not())

@@ -61,3 +61,17 @@ class Money extends Equatable implements Comparable<Money> {
   @override
   List<Object?> get props => [minor, currency.code];
 }
+
+/// Parses user input such as "1,00,000", "₹ 250.50" or "250" into [Money].
+/// Returns null for anything that is not a valid, non-negative amount.
+Money? parseMoney(String input, Currency currency) {
+  var s = input.replaceAll(RegExp(r'[\s,]'), '').replaceAll(currency.symbol.trim(), '');
+  if (s.isEmpty || !RegExp(r'^\d+(\.\d+)?$').hasMatch(s)) return null;
+  final parts = s.split('.');
+  final frac = parts.length > 1 ? parts[1] : '';
+  if (frac.length > currency.decimalDigits) return null;
+  final major = int.tryParse(parts[0]);
+  if (major == null || major > 100000000000) return null;
+  final minorFrac = frac.isEmpty ? 0 : int.parse(frac.padRight(currency.decimalDigits, '0'));
+  return Money(major * currency.minorPerMajor + minorFrac, currency);
+}
