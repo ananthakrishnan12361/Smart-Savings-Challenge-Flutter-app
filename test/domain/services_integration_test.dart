@@ -285,6 +285,25 @@ void main() {
       },
     );
 
+    test('biggest-first order fills the largest boxes first', () async {
+      final c = await challenges.create(boardInput(target: 1000));
+      final all = await items(c.id);
+      final amounts = [for (final i in all) i.amount.minor as int]..sort();
+      final biggest = amounts.last;
+      final out = await f.ledger.confirmContribution(
+        challengeId: c.id,
+        amount: Money(biggest, Currency.inr),
+        occurredOn: now,
+      );
+      final fill = await f.ledger.rebalanceBoard(
+        c.id,
+        order: BoardFillOrder.biggestFirst,
+      );
+      expect(out.amount.minor, biggest);
+      expect(fill.filled.single.amount.minor, biggest);
+      expect(fill.credit.minor, 0);
+    });
+
     test('amount below the first box shows credit but fills nothing', () async {
       final c = await challenges.create(boardInput());
       final first = (await items(c.id))[0].amount;

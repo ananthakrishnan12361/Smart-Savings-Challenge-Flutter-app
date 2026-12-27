@@ -37,7 +37,10 @@ abstract interface class LedgerRepository {
   /// in order while the unallocated credit covers them (boxes filled this way
   /// have no entry of their own: the money is already in the ledger) and
   /// reopens the latest boxes if the balance dropped below what they hold.
-  Future<BoardFill> rebalanceBoard(String challengeId);
+  Future<BoardFill> rebalanceBoard(
+    String challengeId, {
+    BoardFillOrder order = BoardFillOrder.smallestFirst,
+  });
 
   /// Appends a negative entry cancelling [entryId] and reopens its boxes.
   Future<LedgerEntry> reverse(String entryId, {String note = ''});

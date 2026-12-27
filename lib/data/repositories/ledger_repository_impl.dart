@@ -220,93 +220,101 @@ class DriftLedgerRepository implements LedgerRepository {
   }
 
   @override
-  Future<BoardFill> rebalanceBoard(String challengeId) =>
-      _db.transaction(() async {
-        final ch = await _requireChallenge(challengeId, null);
-        final cur = Currency.fromCode(ch.currency);
-        final board =
-            await (_db.select(_db.boards)
-                  ..where((t) => t.challengeId.equals(challengeId))
-                  ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
-                  ..limit(1))
-                .getSingleOrNull();
-        if (board == null) return BoardFill(credit: Money.zero(cur));
-        final sum = _db.ledgerEntries.amountMinor.sum();
-        final srow =
-            await (_db.selectOnly(_db.ledgerEntries)
-                  ..addColumns([sum])
-                  ..where(_db.ledgerEntries.challengeId.equals(challengeId)))
-                .getSingle();
-        final saved = srow.read(sum) ?? 0;
-        final rows =
-            await (_db.select(_db.boardItems)
-                  ..where((t) => t.boardId.equals(board.id))
-                  ..orderBy([(t) => OrderingTerm.asc(t.sequence)]))
-                .get();
-        BoardItem toItem(BoardItemRow r) => BoardItem(
-          id: r.id,
-          boardId: r.boardId,
-          amount: Money(r.amountMinor, cur),
-          sequence: r.sequence,
+  Future<BoardFill> rebalanceBoard(
+    String challengeId, {
+    BoardFillOrder order = BoardFillOrder.smallestFirst,
+  }) => _db.transaction(() async {
+    final ch = await _requireChallenge(challengeId, null);
+    final cur = Currency.fromCode(ch.currency);
+    final board =
+        await (_db.select(_db.boards)
+              ..where((t) => t.challengeId.equals(challengeId))
+              ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (board == null) return BoardFill(credit: Money.zero(cur));
+    final sum = _db.ledgerEntries.amountMinor.sum();
+    final srow =
+        await (_db.selectOnly(_db.ledgerEntries)
+              ..addColumns([sum])
+              ..where(_db.ledgerEntries.challengeId.equals(challengeId)))
+            .getSingle();
+    final saved = srow.read(sum) ?? 0;
+    final rows =
+        await (_db.select(_db.boardItems)
+              ..where((t) => t.boardId.equals(board.id))
+              ..orderBy([(t) => OrderingTerm.asc(t.sequence)]))
+            .get();
+    rows.sort((a, b) {
+      final byAmount = order == BoardFillOrder.smallestFirst
+          ? a.amountMinor.compareTo(b.amountMinor)
+          : b.amountMinor.compareTo(a.amountMinor);
+      return byAmount != 0 ? byAmount : a.sequence.compareTo(b.sequence);
+    });
+    BoardItem toItem(BoardItemRow r) => BoardItem(
+      id: r.id,
+      boardId: r.boardId,
+      amount: Money(r.amountMinor, cur),
+      sequence: r.sequence,
+    );
+    var done = 0;
+    for (final r in rows) {
+      if (r.status == BoardItemStatus.completed.name) done += r.amountMinor;
+    }
+    var credit = saved - done;
+    final filled = <BoardItem>[];
+    final unfilled = <BoardItem>[];
+    if (credit < 0) {
+      // Balance dropped: reopen the latest boxes first until it matches.
+      for (final r in rows.reversed) {
+        if (credit >= 0) break;
+        if (r.status != BoardItemStatus.completed.name) continue;
+        await (_db.update(
+          _db.boardItems,
+        )..where((t) => t.id.equals(r.id))).write(
+          const BoardItemsCompanion(
+            status: Value('pending'),
+            completedEntryId: Value(null),
+            completedAt: Value(null),
+          ),
         );
-        var done = 0;
-        for (final r in rows) {
-          if (r.status == BoardItemStatus.completed.name) done += r.amountMinor;
-        }
-        var credit = saved - done;
-        final filled = <BoardItem>[];
-        final unfilled = <BoardItem>[];
-        if (credit < 0) {
-          // Balance dropped: reopen the latest boxes first until it matches.
-          for (final r in rows.reversed) {
-            if (credit >= 0) break;
-            if (r.status != BoardItemStatus.completed.name) continue;
-            await (_db.update(
-              _db.boardItems,
-            )..where((t) => t.id.equals(r.id))).write(
-              const BoardItemsCompanion(
-                status: Value('pending'),
-                completedEntryId: Value(null),
-                completedAt: Value(null),
-              ),
-            );
-            credit += r.amountMinor;
-            unfilled.add(toItem(r));
-          }
-        }
-        BoardItemRow? next;
-        final unfilledIds = unfilled.map((u) => u.id).toSet();
-        for (final r in rows) {
-          final isPending =
-              r.status != BoardItemStatus.completed.name ||
-              unfilledIds.contains(r.id);
-          if (!isPending) continue;
-          if (credit >= r.amountMinor && credit > 0) {
-            await (_db.update(
-              _db.boardItems,
-            )..where((t) => t.id.equals(r.id))).write(
-              BoardItemsCompanion(
-                status: Value(BoardItemStatus.completed.name),
-                completedEntryId: const Value(null),
-                completedAt: Value(_now()),
-              ),
-            );
-            credit -= r.amountMinor;
-            filled.add(toItem(r));
-            unfilledIds.remove(r.id);
-            unfilled.removeWhere((u) => u.id == r.id);
-          } else {
-            next = r;
-            break;
-          }
-        }
-        return BoardFill(
-          filled: filled,
-          unfilled: unfilled,
-          credit: Money(credit < 0 ? 0 : credit, cur),
-          next: next == null ? null : toItem(next),
+        credit += r.amountMinor;
+        unfilled.add(toItem(r));
+      }
+    }
+    BoardItemRow? next;
+    final unfilledIds = unfilled.map((u) => u.id).toSet();
+    for (final r in rows) {
+      final isPending =
+          r.status != BoardItemStatus.completed.name ||
+          unfilledIds.contains(r.id);
+      if (!isPending) continue;
+      if (credit >= r.amountMinor && credit > 0) {
+        await (_db.update(
+          _db.boardItems,
+        )..where((t) => t.id.equals(r.id))).write(
+          BoardItemsCompanion(
+            status: Value(BoardItemStatus.completed.name),
+            completedEntryId: const Value(null),
+            completedAt: Value(_now()),
+          ),
         );
-      });
+        credit -= r.amountMinor;
+        filled.add(toItem(r));
+        unfilledIds.remove(r.id);
+        unfilled.removeWhere((u) => u.id == r.id);
+      } else {
+        next = r;
+        break;
+      }
+    }
+    return BoardFill(
+      filled: filled,
+      unfilled: unfilled,
+      credit: Money(credit < 0 ? 0 : credit, cur),
+      next: next == null ? null : toItem(next),
+    );
+  });
 
   @override
   Future<LedgerEntry> reverse(String entryId, {String note = ''}) =>

@@ -27,4 +27,9 @@ enum Frequency { daily, weekly, monthly, custom }
 
 enum EntryType { contribution, reversal, correction, withdrawal }
 
+/// Which boxes saved-but-unallocated money fills first.
+enum BoardFillOrder { smallestFirst, biggestFirst }
+
+const boardFillOrderKey = 'board_fill_order';
+
 enum BoardItemStatus { pending, completed }

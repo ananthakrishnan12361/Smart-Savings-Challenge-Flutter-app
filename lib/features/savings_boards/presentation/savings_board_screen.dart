@@ -223,9 +223,17 @@ class _BoardView extends ConsumerWidget {
           0,
           1 << 52,
         );
-        final nextBox = creditMinor > 0
-            ? items.where((i) => !i.isCompleted).firstOrNull
-            : null;
+        final order =
+            ref.watch(boardFillOrderProvider).value ??
+            BoardFillOrder.smallestFirst;
+        final pendingInOrder = items.where((i) => !i.isCompleted).toList()
+          ..sort((a, b) {
+            final d = order == BoardFillOrder.smallestFirst
+                ? a.amount.minor.compareTo(b.amount.minor)
+                : b.amount.minor.compareTo(a.amount.minor);
+            return d != 0 ? d : a.sequence.compareTo(b.sequence);
+          });
+        final nextBox = creditMinor > 0 ? pendingInOrder.firstOrNull : null;
 
         return Column(
           children: [

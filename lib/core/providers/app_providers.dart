@@ -44,6 +44,7 @@ final savingsServiceProvider = Provider(
     ledger: ref.watch(ledgerRepositoryProvider),
     challenges: ref.watch(challengeRepositoryProvider),
     overviews: ref.watch(overviewUseCaseProvider),
+    settings: ref.watch(settingsRepositoryProvider),
     clock: ref.watch(clockProvider),
   ),
 );
@@ -101,5 +102,19 @@ final activeOverviewsProvider = Provider<AsyncValue<List<ChallengeOverview>>>(
         (l) => l
             .where((o) => o.challenge.status == ChallengeStatus.active)
             .toList(),
+      ),
+);
+
+/// User choice: fill the smallest or the biggest board boxes first.
+final boardFillOrderProvider = StreamProvider<BoardFillOrder>(
+  (ref) => ref
+      .watch(settingsRepositoryProvider)
+      .watch<String>(boardFillOrderKey)
+      .map(
+        (v) => enumByName(
+          BoardFillOrder.values,
+          v ?? '',
+          BoardFillOrder.smallestFirst,
+        ),
       ),
 );

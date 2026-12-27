@@ -6,6 +6,7 @@ import '../entities/ledger_entry.dart';
 import '../entities/savings_board.dart';
 import '../repositories/challenge_repository.dart';
 import '../repositories/ledger_repository.dart';
+import '../repositories/settings_repository.dart';
 import 'overview_usecase.dart';
 
 /// What happened when a contribution was recorded. The UI uses it to show
@@ -32,12 +33,14 @@ class SavingsService {
     required this.ledger,
     required this.challenges,
     required this.overviews,
+    this.settings,
     DateTime Function()? clock,
   }) : _now = clock ?? DateTime.now;
 
   final LedgerRepository ledger;
   final ChallengeRepository challenges;
   final OverviewUseCase overviews;
+  final SettingsRepository? settings;
   final DateTime Function() _now;
 
   Future<RecordOutcome> confirm({
@@ -70,6 +73,16 @@ class SavingsService {
     );
   }
 
+  Future<BoardFill> _rebalance(String challengeId) async {
+    final name = await settings?.get<String>(boardFillOrderKey);
+    final order = enumByName(
+      BoardFillOrder.values,
+      name ?? '',
+      BoardFillOrder.smallestFirst,
+    );
+    return ledger.rebalanceBoard(challengeId, order: order);
+  }
+
   /// Amount still needed to reach the target (never negative), or null if the
   /// challenge does not exist.
   Future<Money?> remaining(String challengeId) async {
@@ -94,7 +107,7 @@ class SavingsService {
       occurredOn: on,
       note: note,
     );
-    await ledger.rebalanceBoard(challengeId);
+    await _rebalance(challengeId);
     await _syncCompletion(challengeId);
   }
 
@@ -117,7 +130,7 @@ class SavingsService {
 
   Future<void> reverse(LedgerEntry e, {String note = ''}) async {
     await ledger.reverse(e.id, note: note);
-    await ledger.rebalanceBoard(e.challengeId);
+    await _rebalance(e.challengeId);
     await _syncCompletion(e.challengeId);
   }
 
@@ -127,7 +140,7 @@ class SavingsService {
     String note = '',
   }) async {
     await ledger.correct(e.id, newAmount: newAmount, note: note);
-    await ledger.rebalanceBoard(e.challengeId);
+    await _rebalance(e.challengeId);
     await _syncCompletion(e.challengeId);
   }
 
@@ -139,7 +152,7 @@ class SavingsService {
     final before =
         (await overviews.load(challengeId, _now()))?.streak.currentStreak ?? 0;
     final entries = await action();
-    final fill = rebalance ? await ledger.rebalanceBoard(challengeId) : null;
+    final fill = rebalance ? await _rebalance(challengeId) : null;
     final completed = await _syncCompletion(challengeId);
     final after =
         (await overviews.load(challengeId, _now()))?.streak.currentStreak ?? 0;

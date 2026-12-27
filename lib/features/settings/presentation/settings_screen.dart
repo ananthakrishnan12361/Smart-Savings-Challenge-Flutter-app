@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
+import '../../../core/database/database_providers.dart';
+import '../../../core/providers/app_providers.dart';
+import '../../../domain/entities/enums.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/providers/preferences.dart';
 import '../../../core/theme/app_colors.dart';
@@ -120,6 +123,37 @@ class SettingsScreen extends ConsumerWidget {
                         selected: {theme},
                         onSelectionChanged: (s) =>
                             ref.read(themeModeProvider.notifier).set(s.first),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Text('Board fill order', style: t.textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      Text(
+                        'When you add savings, which boxes should fill first?',
+                        style: t.textTheme.bodySmall?.copyWith(
+                          color: t.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SegmentedButton<BoardFillOrder>(
+                        segments: const [
+                          ButtonSegment(
+                            value: BoardFillOrder.smallestFirst,
+                            label: Text('Smallest first'),
+                          ),
+                          ButtonSegment(
+                            value: BoardFillOrder.biggestFirst,
+                            label: Text('Biggest first'),
+                          ),
+                        ],
+                        selected: {
+                          ref.watch(boardFillOrderProvider).value ??
+                              BoardFillOrder.smallestFirst,
+                        },
+                        onSelectionChanged: (s) async {
+                          await ref
+                              .read(settingsRepositoryProvider)
+                              .set(boardFillOrderKey, s.first.name);
+                        },
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       Text('Default currency', style: t.textTheme.titleMedium),
