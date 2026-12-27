@@ -6,10 +6,10 @@
 
 ## Resume point
 - **Last updated:** 2026-12-27
-- **Currently on:** Phase 5 done (83 tests). Next: Phase 6 (notifications), then 7 (analytics). Leftovers: 1.11, 1.12, 3.2, 3.5.
-- **Checks at last update:** `flutter analyze` clean, 83 tests pass.
+- **Currently on:** Phase 6 done (102 tests). Next: Phase 7 (analytics), then 8+. Leftovers: 1.11, 1.12, 3.2, 3.5; real-device notification check.
+- **Checks at last update:** `flutter analyze` clean, 102 tests pass.
 - **Tooling gotchas (Windows Smart App Control):** codegen with `dart run build_runner build --force-jit`; Windows tests use system `winsqlite3` (pubspec `hooks`); release web build needs `--no-tree-shake-icons`.
-- **Test gotchas:** widget tests must run DB work through `dbOp()` (same fake-async zone) and call `shutDown()`; never run DB work in `runAsync` while the app is mounted (deadlock). Do not pipe `flutter test` through `tail` for long runs.
+- **Test gotchas:** widget tests must run DB work through `dbOp()` and call `shutDown()`; override `notificationGatewayProvider` with the no-op gateway; list items below the fold need `scrollUntilVisible`. Do not pipe `flutter test` through `tail` for long runs.
 - **Known limit:** dashboard totals sum only challenges in the default currency.
 - **Blockers:** none.
 
@@ -93,10 +93,10 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 ## Phase 6 — Notifications
 | # | Task | Status |
 |---|---|---|
-| 6.1 | Scheduler (pure Dart) producing reminders from schedules | [ ] |
-| 6.2 | flutter_local_notifications adapter, timezone aware, Android 13+ permission | [ ] |
-| 6.3 | Missed-contribution notice with duplicate prevention + history page | [ ] |
-| 6.4 | Reschedule on app start, edit, pause | [ ] |
+| 6.1 | Scheduler (pure Dart) producing reminders from schedules | [x] | `domain/notifications/reminder_planner.dart` pure planner (reminders, next-morning missed notice, milestone/completion events); 13 unit tests |
+| 6.2 | flutter_local_notifications adapter, timezone aware, Android 13+ permission | [x] | `NotificationGateway` + `LocalNotificationGateway` (inexact scheduling, timezone-aware, Android 13 permission, boot receiver, desugaring); no-op on web/desktop. Real-device delivery not yet verified (needs phone/emulator) |
+| 6.3 | Missed-contribution notice with duplicate prevention + history page | [x] | `notification_logs` table via `NotificationLogRepository` (insertIfAbsent by dedupeKey); history page `/notifications` with bell + unread badge on dashboard |
+| 6.4 | Reschedule on app start, edit, pause | [x] | `NotificationService.reconcile()` runs at start, on resume, and on every data change (confirm/edit/pause/delete); settings section for time, weekdays, toggles, test notification |
 
 ## Phase 7 — Analytics
 | # | Task | Status |
@@ -163,3 +163,4 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 - 2026-12-26 — Phase 3: Drift schema v1, domain entities, 4 repositories, providers, 17 DB tests, schema snapshot, DATABASE_SCHEMA.md.
 - 2026-12-27 — Phase 4: strategy engine (7 strategies, registry), SAVINGS_STRATEGIES.md, 24 tests. Repaired TRACKER.md encoding.
 - 2026-12-27 — Phase 5: streak/prediction/stats engines, challenge+savings services, full MVP screens (create, list, detail, board, history, dashboard, settings), 83 tests, ARCHITECTURE.md.
+- 2026-12-27 — Phase 6: reminder planner, notification gateway/service/log, history page, settings, Android config, 19 new tests (102 total).

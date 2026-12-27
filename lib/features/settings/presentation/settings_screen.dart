@@ -5,6 +5,7 @@ import '../../../core/constants/app_spacing.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/providers/preferences.dart';
 import '../../../core/widgets/responsive_body.dart';
+import '../../notifications/presentation/notification_settings_section.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -67,6 +68,8 @@ class SettingsScreen extends ConsumerWidget {
                 'Used for new challenges and the dashboard totals.',
                 style: t.textTheme.bodySmall,
               ),
+              const SizedBox(height: 24),
+              const NotificationSettingsSection(),
               const SizedBox(height: 24),
               Card(
                 child: Padding(

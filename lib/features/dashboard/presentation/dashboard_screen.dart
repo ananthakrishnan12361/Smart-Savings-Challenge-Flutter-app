@@ -11,6 +11,7 @@ import '../../../core/widgets/responsive_body.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/stat_chip.dart';
+import '../../../core/providers/notification_providers.dart';
 import '../../transactions/presentation/add_savings_sheet.dart';
 import '../application/dashboard_providers.dart';
 import '../application/dashboard_summary.dart';
@@ -114,7 +115,7 @@ class _Content extends StatelessWidget {
   }
 }
 
-class _Greeting extends StatelessWidget {
+class _Greeting extends ConsumerWidget {
   const _Greeting();
 
   String get _hello {
@@ -125,8 +126,9 @@ class _Greeting extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context);
+    final unread = ref.watch(unreadNotificationsProvider).value ?? 0;
     return Row(
       children: [
         Expanded(
@@ -144,9 +146,13 @@ class _Greeting extends StatelessWidget {
           ),
         ),
         IconButton.filledTonal(
-          onPressed: () {},
+          onPressed: () => context.push('/notifications'),
           tooltip: 'Notifications',
-          icon: const Icon(Icons.notifications_none_rounded),
+          icon: Badge(
+            isLabelVisible: unread > 0,
+            label: Text('$unread'),
+            child: const Icon(Icons.notifications_none_rounded),
+          ),
         ),
       ],
     );

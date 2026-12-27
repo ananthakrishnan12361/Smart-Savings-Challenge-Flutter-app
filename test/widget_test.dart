@@ -6,6 +6,8 @@ import 'package:smart_savings_challenge/core/database/database_providers.dart';
 import 'package:smart_savings_challenge/core/money/currency.dart';
 import 'package:smart_savings_challenge/core/money/money.dart';
 import 'package:smart_savings_challenge/core/providers/app_providers.dart';
+import 'package:smart_savings_challenge/core/providers/notification_providers.dart';
+import 'package:smart_savings_challenge/domain/notifications/notification_gateway.dart';
 import 'package:smart_savings_challenge/domain/entities/enums.dart';
 import 'package:smart_savings_challenge/domain/usecases/challenge_service.dart';
 import 'package:smart_savings_challenge/main.dart';
@@ -67,6 +69,9 @@ Future<void> pumpApp(WidgetTester tester, AppDatabase db) async {
     ProviderScope(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
+        notificationGatewayProvider.overrideWithValue(
+          const NoopNotificationGateway(),
+        ),
         clockProvider.overrideWithValue(() => DateTime(2026, 3, 2, 10)),
       ],
       child: const SavingsApp(),
@@ -105,6 +110,12 @@ void main() {
 
     await tester.tap(find.text('Profile'));
     await settle(tester, rounds: 6);
+    expect(find.text('Smart reminders'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Your data stays on this device'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Your data stays on this device'), findsOneWidget);
     await shutDown(tester, db);
   });

@@ -7,6 +7,7 @@ import '../features/challenges/presentation/challenge_detail_screen.dart';
 import '../features/challenges/presentation/challenges_screen.dart';
 import '../features/challenges/presentation/create_challenge_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
+import '../features/notifications/presentation/notifications_screen.dart';
 import '../features/savings_boards/presentation/savings_board_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/transactions/presentation/history_screen.dart';
@@ -57,6 +58,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
       // Full-screen pages (no bottom navigation).
+      GoRoute(
+        path: '/notifications',
+        builder: (_, _) => const NotificationsScreen(),
+      ),
       GoRoute(
         path: '/challenges/new',
         builder: (_, _) => const CreateChallengeScreen(),
