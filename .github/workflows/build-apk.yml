@@ -1,0 +1,35 @@
+name: Build APKs
+
+# Builds on GitHub's own Linux machines, so it is not affected by local Windows
+# restrictions. Run it from the Actions tab (Run workflow) or on every push to main.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - name: Build demo APK (sample data)
+        run: flutter build apk --release --flavor demo -t lib/main_demo.dart
+      - name: Build real APK
+        run: flutter build apk --release --flavor prod
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: |
+            build/app/outputs/flutter-apk/app-demo-release.apk
+            build/app/outputs/flutter-apk/app-prod-release.apk

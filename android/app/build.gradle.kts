@@ -17,7 +17,7 @@ val keystoreProps = Properties().apply {
 
 android {
     namespace = "com.savingschallenge.smart_savings_challenge"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -55,6 +55,10 @@ android {
 
     // prod = the real app. demo = same code with sample data (lib/main_demo.dart),
     // installs side by side under a different id so it never touches real data.
+    buildFeatures {
+        resValues = true
+    }
+
     flavorDimensions += "env"
     productFlavors {
         create("prod") {
