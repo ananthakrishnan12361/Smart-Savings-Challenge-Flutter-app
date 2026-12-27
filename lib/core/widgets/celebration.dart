@@ -2,9 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/usecases/savings_service.dart';
 import '../theme/app_colors.dart';
+import 'confetti.dart';
 
 /// Shows a short, lightweight celebration when a challenge completes or a
-/// streak milestone is reached. Phase 8 adds badges on top of this.
+/// streak milestone is reached. Badges are announced separately (see achievement_providers).
 Future<void> celebrateOutcome(
   BuildContext context,
   RecordOutcome outcome,
@@ -29,6 +30,14 @@ Future<void> celebrateOutcome(
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          const SizedBox(
+            height: 0,
+            child: OverflowBox(
+              maxHeight: 140,
+              alignment: Alignment.topCenter,
+              child: ConfettiBurst(),
+            ),
+          ),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
             duration: const Duration(milliseconds: 700),

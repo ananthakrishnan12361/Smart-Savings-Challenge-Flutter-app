@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/achievements/presentation/achievements_screen.dart';
 import '../features/analytics/presentation/analytics_screen.dart';
 import '../features/challenges/presentation/challenge_detail_screen.dart';
 import '../features/challenges/presentation/challenges_screen.dart';
@@ -58,6 +59,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
       // Full-screen pages (no bottom navigation).
+      GoRoute(
+        path: '/achievements',
+        builder: (_, _) => const AchievementsScreen(),
+      ),
       GoRoute(
         path: '/notifications',
         builder: (_, _) => const NotificationsScreen(),

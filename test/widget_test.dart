@@ -281,4 +281,38 @@ void main() {
     expect(find.text('Consistency (overall)'), findsOneWidget);
     await shutDown(tester, db);
   });
+
+  testWidgets(
+    'first saving unlocks a badge and the achievements page shows it',
+    (tester) async {
+      await pumpApp(tester, db);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SavingsApp)),
+      );
+      await dbOp(tester, () async {
+        final c = await container
+            .read(challengeServiceProvider)
+            .create(boardInput());
+        await container
+            .read(savingsServiceProvider)
+            .confirm(
+              challengeId: c.id,
+              amount: Money.major(500),
+              on: DateTime(2026, 3, 2),
+            );
+      });
+      await settle(tester, rounds: 8);
+      expect(find.textContaining('Badge'), findsWidgets); // snackbar toast
+
+      await tester.tap(find.text('Profile'));
+      await settle(tester, rounds: 6);
+      expect(find.text('Achievements'), findsWidgets);
+      await tester.tap(find.text('Achievements').first);
+      await settle(tester, rounds: 8);
+      expect(find.text('First step'), findsOneWidget);
+      expect(find.textContaining('Unlocked'), findsWidgets);
+      expect(find.text('Week warrior'), findsOneWidget);
+      await shutDown(tester, db);
+    },
+  );
 }

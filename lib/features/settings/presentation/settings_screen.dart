@@ -5,6 +5,10 @@ import '../../../core/constants/app_spacing.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/providers/preferences.dart';
 import '../../../core/widgets/responsive_body.dart';
+import '../../../core/providers/achievement_providers.dart';
+
+import 'package:go_router/go_router.dart';
+
 import '../../notifications/presentation/notification_settings_section.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -22,6 +26,16 @@ class SettingsScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
+              _AchievementsTile(
+                onTap: () => context.push('/achievements'),
+                summary: ref
+                    .watch(achievementStatusesProvider)
+                    .whenOrNull(
+                      data: (l) =>
+                          '${l.where((s) => s.unlocked).length} of ${l.length} badges unlocked',
+                    ),
+              ),
+              const SizedBox(height: 24),
               Text('Appearance', style: t.textTheme.titleMedium),
               const SizedBox(height: 8),
               SegmentedButton<ThemeMode>(
@@ -107,4 +121,21 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _AchievementsTile extends StatelessWidget {
+  const _AchievementsTile({required this.onTap, this.summary});
+  final VoidCallback onTap;
+  final String? summary;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ListTile(
+      onTap: onTap,
+      leading: const Icon(Icons.emoji_events_rounded),
+      title: const Text('Achievements'),
+      subtitle: Text(summary ?? 'Badges you earn by saving consistently'),
+      trailing: const Icon(Icons.chevron_right_rounded),
+    ),
+  );
 }

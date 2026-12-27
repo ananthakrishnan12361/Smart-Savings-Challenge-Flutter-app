@@ -6,11 +6,11 @@
 
 ## Resume point
 - **Last updated:** 2026-12-27
-- **Currently on:** Phases 6 and 7 done (111 tests). Next: Phase 8 (gamification/achievements), 9 (backup/transfer/premium adapters), 10 (ads architecture, disabled), 11 (final testing/Play prep). Leftovers: 1.11, 1.12, 3.2, 3.5; real-device notification check.
-- **Checks at last update:** `flutter analyze` clean, 111 tests pass; Chrome run verified analytics, settings, notifications page.
+- **Currently on:** Phases 6, 7, 8 done (see test count in last run). Next: Phase 9 (backup/transfer/premium adapters), 10 (ads architecture, disabled), 11 (final testing/Play prep). Leftovers: 1.11, 1.12, 3.2, 3.5; real-device notification check.
+- **Checks at last update:** `flutter analyze` clean, all tests pass.
 - **Tooling gotchas (Windows Smart App Control):** codegen with `dart run build_runner build --force-jit`; Windows tests use system `winsqlite3` (pubspec `hooks`); release web build needs `--no-tree-shake-icons`.
 - **Test gotchas:** widget tests must run DB work through `dbOp()` and call `shutDown()`; override `notificationGatewayProvider` with the no-op gateway; list items below the fold need `scrollUntilVisible`; horizontally scrolled chips need `ensureVisible`.
-- **Known limits:** dashboard totals and analytics use only the default currency; notification sync runs inside the app shell.
+- **Known limits:** dashboard totals and analytics use only the default currency; notification and badge sync run inside the app shell.
 - **Blockers:** none.
 
 ## Decisions (fixed)
@@ -108,8 +108,8 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 ## Phase 8 — Gamification
 | # | Task | Status |
 |---|---|---|
-| 8.1 | Achievement engine and badges | [ ] |
-| 8.2 | Milestone animations | [ ] |
+| 8.1 | Achievement engine and badges | [x] | `achievement_engine.dart` (17 badges incl. every streak milestone, defined in code), `AchievementService` + `achievements` table (unlock persists; reversals never revoke); badges page with progress; toast on unlock; 11 tests |
+| 8.2 | Milestone animations | [x] | Confetti burst on milestone/completion dialog (`core/widgets/confetti.dart`), animated badge progress bar, unlock snackbar |
 
 ## Phase 9 — Backup, transfer, premium
 | # | Task | Status |
@@ -165,3 +165,4 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 - 2026-12-27 — Phase 5: streak/prediction/stats engines, challenge+savings services, full MVP screens (create, list, detail, board, history, dashboard, settings), 83 tests, ARCHITECTURE.md.
 - 2026-12-27 — Phase 6: reminder planner, notification gateway/service/log, history page, settings, Android config, 19 new tests (102 total).
 - 2026-12-27 — Phase 7: analytics engine, charts, filters, analytics screen, NOTIFICATION_LOGIC.md; 111 tests.
+- 2026-12-27 — Phase 8: achievement engine/service/badges page, unlock toast, confetti celebration.

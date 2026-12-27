@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/providers/achievement_providers.dart';
 import '../core/providers/notification_providers.dart';
 
 /// Scaffold with the bottom navigation bar shared by the five main tabs.
@@ -43,6 +44,31 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     ref.watch(notificationSyncProvider);
+    ref.watch(achievementSyncProvider);
+    ref.listen(newBadgesProvider, (_, badges) {
+      if (badges.isEmpty) return;
+      final text = badges.length == 1
+          ? 'Badge unlocked: ${badges.first.title}'
+          : '${badges.length} badges unlocked';
+      ref.read(newBadgesProvider.notifier).clear();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.emoji_events_rounded, color: Colors.amber),
+                const SizedBox(width: 10),
+                Expanded(child: Text(text)),
+              ],
+            ),
+            action: SnackBarAction(
+              label: 'View',
+              onPressed: () => context.push('/achievements'),
+            ),
+          ),
+        );
+    });
     final shell = widget.navigationShell;
     return Scaffold(
       body: shell,
