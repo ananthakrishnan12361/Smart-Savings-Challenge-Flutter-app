@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -219,10 +221,7 @@ class _BoardView extends ConsumerWidget {
             .fold(Money.zero(c.currency), (s, i) => s + i.amount);
         final completed = items.where((i) => i.isCompleted).length;
         // Saved money not yet matched to boxes works towards the next box.
-        final creditMinor = (overview.saved.minor - done.minor).clamp(
-          0,
-          1 << 52,
-        );
+        final creditMinor = max(0, overview.saved.minor - done.minor);
         final order =
             ref.watch(boardFillOrderProvider).value ?? defaultBoardFillOrder;
         final pendingInOrder = items.where((i) => !i.isCompleted).toList()

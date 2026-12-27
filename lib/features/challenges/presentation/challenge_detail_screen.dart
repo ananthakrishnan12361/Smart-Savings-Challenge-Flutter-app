@@ -3,12 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
-import '../../../core/money/money.dart';
 import '../../../domain/entities/failures.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/calendar.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/amount_dialog.dart';
 import '../../../core/widgets/animated_money_text.dart';
 import 'widgets/plan_board_card.dart';
 import '../../../core/widgets/dialogs.dart';
@@ -607,65 +607,19 @@ class _Menu extends ConsumerWidget {
 
   Future<void> _withdraw(BuildContext context, WidgetRef ref) async {
     final c = o.challenge;
-    final ctrl = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('I used some savings'),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Life happens. Record what you spent (up to ${o.saved.format()}) '
-                'and start saving again whenever you are ready. Your history '
-                'stays, and board boxes reopen.',
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: ctrl,
-                autofocus: true,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: 'Amount used',
-                  prefixText: '${c.currency.symbol} ',
-                ),
-                validator: (v) {
-                  final m = parseMoney(v ?? '', c.currency);
-                  if (m == null || m.minor <= 0) return 'Enter an amount';
-                  if (m > o.saved) {
-                    return 'Only ${o.saved.format()} is saved';
-                  }
-                  return null;
-                },
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
-            onPressed: () {
-              if (formKey.currentState!.validate()) Navigator.pop(ctx, true);
-            },
-            child: const Text('Record'),
-          ),
-        ],
-      ),
+    final amount = await showAmountDialog(
+      context,
+      title: 'I used some savings',
+      message:
+          'Life happens. Record what you spent (up to ${o.saved.format()}) '
+          'and start saving again whenever you are ready. Your history '
+          'stays, and board boxes reopen.',
+      currency: c.currency,
+      label: 'Amount used',
+      confirmLabel: 'Record',
+      max: o.saved,
     );
-    final text = ctrl.text;
-    ctrl.dispose();
-    if (ok != true) return;
-    final amount = parseMoney(text, c.currency)!;
+    if (amount == null) return;
     try {
       await ref
           .read(savingsServiceProvider)

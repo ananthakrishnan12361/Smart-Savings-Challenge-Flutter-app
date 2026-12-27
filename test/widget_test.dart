@@ -235,6 +235,71 @@ void main() {
     },
   );
 
+  testWidgets('board shows leftover savings as progress on the next box', (
+    tester,
+  ) async {
+    await pumpApp(tester, db);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SavingsApp)),
+    );
+    await dbOp(tester, () async {
+      final c = await container
+          .read(challengeServiceProvider)
+          .create(boardInput());
+      await container
+          .read(savingsServiceProvider)
+          .confirm(
+            challengeId: c.id,
+            amount: Money.major(30),
+            on: DateTime(2026, 3, 2),
+          );
+    });
+    await tester.tap(find.text('Board'));
+    await settle(tester, rounds: 6);
+    expect(find.textContaining('saved towards the next box'), findsOneWidget);
+    await shutDown(tester, db);
+  });
+
+  testWidgets('"I used some savings" records a withdrawal without errors', (
+    tester,
+  ) async {
+    await pumpApp(tester, db);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SavingsApp)),
+    );
+    late String id;
+    await dbOp(tester, () async {
+      final c = await container
+          .read(challengeServiceProvider)
+          .create(boardInput());
+      id = c.id;
+      await container
+          .read(savingsServiceProvider)
+          .confirm(
+            challengeId: c.id,
+            amount: Money.major(100),
+            on: DateTime(2026, 3, 2),
+          );
+    });
+    await tester.tap(find.text('Challenges'));
+    await settle(tester, rounds: 4);
+    await tester.tap(find.text('Annual board'));
+    await settle(tester, rounds: 4);
+    await tester.tap(find.byTooltip('Show menu'));
+    await settle(tester, rounds: 3);
+    await tester.tap(find.text('I used some savings'));
+    await settle(tester, rounds: 3);
+    await tester.enterText(find.byType(TextFormField), '40');
+    await tester.tap(find.text('Record'));
+    await settle(tester, rounds: 6);
+    final saved = await dbOp(
+      tester,
+      () => container.read(challengeRepositoryProvider).savedAmount(id),
+    );
+    expect(saved, Money.major(60));
+    await shutDown(tester, db);
+  });
+
   testWidgets('dashboard shows real totals after savings are confirmed', (
     tester,
   ) async {
