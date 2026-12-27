@@ -35,6 +35,26 @@ class SettingsScreen extends ConsumerWidget {
                           '${l.where((s) => s.unlocked).length} of ${l.length} badges unlocked',
                     ),
               ),
+              Card(
+                child: ListTile(
+                  onTap: () => context.push('/backup'),
+                  leading: const Icon(Icons.backup_rounded),
+                  title: const Text('Backup & transfer'),
+                  subtitle: const Text(
+                    'Export, restore, move to another phone',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                ),
+              ),
+              Card(
+                child: ListTile(
+                  onTap: () => context.push('/premium'),
+                  leading: const Icon(Icons.workspace_premium_rounded),
+                  title: const Text('Premium'),
+                  subtitle: const Text('Ad-free lifetime and cloud backup'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                ),
+              ),
               const SizedBox(height: 24),
               Text('Appearance', style: t.textTheme.titleMedium),
               const SizedBox(height: 8),

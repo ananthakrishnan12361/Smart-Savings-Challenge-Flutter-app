@@ -6,11 +6,11 @@
 
 ## Resume point
 - **Last updated:** 2026-12-27
-- **Currently on:** Phases 6, 7, 8 done (see test count in last run). Next: Phase 9 (backup/transfer/premium adapters), 10 (ads architecture, disabled), 11 (final testing/Play prep). Leftovers: 1.11, 1.12, 3.2, 3.5; real-device notification check.
+- **Currently on:** Phase 9 done except items needing external accounts/devices (Drive OAuth, Play product, two-phone transfer test). Next: Phase 10 (ads architecture, disabled), then 11. Leftovers: 1.11, 1.12, 3.2, 3.5; real-device notification check.
 - **Checks at last update:** `flutter analyze` clean, all tests pass.
 - **Tooling gotchas (Windows Smart App Control):** codegen with `dart run build_runner build --force-jit`; Windows tests use system `winsqlite3` (pubspec `hooks`); release web build needs `--no-tree-shake-icons`.
-- **Test gotchas:** widget tests must run DB work through `dbOp()` and call `shutDown()`; override `notificationGatewayProvider` with the no-op gateway; list items below the fold need `scrollUntilVisible`; horizontally scrolled chips need `ensureVisible`.
-- **Known limits:** dashboard totals and analytics use only the default currency; notification and badge sync run inside the app shell.
+- **Test gotchas:** widget tests must run DB work through `dbOp()` and call `shutDown()`; override `notificationGatewayProvider` and `fileGatewayProvider`; list items below the fold need `scrollUntilVisible`; avoid real 200k-iteration PBKDF2 in widget tests (use `BackupCrypto(iterations: 2000)`).
+- **Known limits:** dashboard totals/analytics use only the default currency; backups are replace-all; remote `origin` = github.com/ananthakrishnan12361/Smart-Savings-Challenge-Flutter-app (push after each phase).
 - **Blockers:** none.
 
 ## Decisions (fixed)
@@ -114,12 +114,12 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 ## Phase 9 — Backup, transfer, premium
 | # | Task | Status |
 |---|---|---|
-| 9.1 | `BackupAdapter` interface; local file export/import (free) | [ ] |
-| 9.2 | Encryption (AES-GCM, key derived from user passphrase) | [ ] |
-| 9.3 | Google Drive adapter (premium, explicit consent, user-visible file) | [ ] |
-| 9.4 | iCloud adapter (optional, later) | [ ] |
-| 9.5 | QR pairing + LAN transfer adapter (QR = pairing info only) | [ ] |
-| 9.6 | `EntitlementService` abstraction + Play Billing/IAP adapters + restore purchases | [ ] |
+| 9.1 | `BackupAdapter` interface; local file export/import (free) | [x] | `BackupRepository`/`BackupService` + `FileGateway` (file_picker); `.ssbackup` JSON, atomic replace-all restore, preview + explicit confirm; premium never exported |
+| 9.2 | Encryption (AES-GCM, key derived from user passphrase) | [x] | `BackupCrypto` AES-256-GCM + PBKDF2-SHA256 200k, authenticated header; tamper/wrong-passphrase tests |
+| 9.3 | Google Drive adapter (premium, explicit consent, user-visible file) | [~] | `CloudBackupAdapter` + premium-gated `CloudBackupService` (encrypted bytes only) done and tested with a fake; **Google Drive itself needs OAuth credentials** (steps in PREMIUM_FEATURES.md); `UnconfiguredCloudAdapter` shown meanwhile |
+| 9.4 | iCloud adapter (optional, later) | [~] | iCloud deferred: same adapter interface; no iOS project yet |
+| 9.5 | QR pairing + LAN transfer adapter (QR = pairing info only) | [x] | `TransferPairing` (QR = pairing info only), `LanTransferServer/Client` (one-shot, token + one-time key, LAN-only hosts), send/receive screens; tested on loopback; **two-phone test pending** |
+| 9.6 | `EntitlementService` abstraction + Play Billing/IAP adapters + restore purchases | [~] | `EntitlementService` + repository + `PurchaseGateway` + restore + Premium screen done and tested; **Play Billing adapter needs a Play Console product**; `NoStorePurchaseGateway` in use |
 
 ## Phase 10 — Ads (architecture only, disabled)
 | # | Task | Status |
@@ -151,7 +151,7 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 | DATABASE_SCHEMA.md | [x] |
 | SAVINGS_STRATEGIES.md | [x] |
 | NOTIFICATION_LOGIC.md | [x] |
-| PREMIUM_FEATURES.md | [ ] |
+| PREMIUM_FEATURES.md | [x] |
 | AD_MONETIZATION.md | [ ] |
 | DEVELOPMENT_PROGRESS.md | [ ] |
 
@@ -166,3 +166,4 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 - 2026-12-27 — Phase 6: reminder planner, notification gateway/service/log, history page, settings, Android config, 19 new tests (102 total).
 - 2026-12-27 — Phase 7: analytics engine, charts, filters, analytics screen, NOTIFICATION_LOGIC.md; 111 tests.
 - 2026-12-27 — Phase 8: achievement engine/service/badges page, unlock toast, confetti celebration.
+- 2026-12-27 — Phase 9: encrypted local backup/restore, LAN+QR phone transfer, entitlement + cloud adapter abstractions, Backup and Premium screens, PREMIUM_FEATURES.md.

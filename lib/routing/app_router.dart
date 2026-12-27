@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/achievements/presentation/achievements_screen.dart';
+import '../features/backup/presentation/backup_screen.dart';
+import '../features/backup/presentation/transfer_screens.dart';
+import '../features/premium/presentation/premium_screen.dart';
 import '../features/analytics/presentation/analytics_screen.dart';
 import '../features/challenges/presentation/challenge_detail_screen.dart';
 import '../features/challenges/presentation/challenges_screen.dart';
@@ -59,6 +62,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
       // Full-screen pages (no bottom navigation).
+      GoRoute(path: '/backup', builder: (_, _) => const BackupScreen()),
+      GoRoute(
+        path: '/backup/send',
+        builder: (_, _) => const TransferSendScreen(),
+      ),
+      GoRoute(
+        path: '/backup/receive',
+        builder: (_, _) => const TransferReceiveScreen(),
+      ),
+      GoRoute(path: '/premium', builder: (_, _) => const PremiumScreen()),
       GoRoute(
         path: '/achievements',
         builder: (_, _) => const AchievementsScreen(),

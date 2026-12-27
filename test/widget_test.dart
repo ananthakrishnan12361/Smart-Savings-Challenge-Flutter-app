@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,7 +8,9 @@ import 'package:smart_savings_challenge/core/database/database_providers.dart';
 import 'package:smart_savings_challenge/core/money/currency.dart';
 import 'package:smart_savings_challenge/core/money/money.dart';
 import 'package:smart_savings_challenge/core/providers/app_providers.dart';
+import 'package:smart_savings_challenge/core/providers/backup_providers.dart';
 import 'package:smart_savings_challenge/core/providers/notification_providers.dart';
+import 'package:smart_savings_challenge/domain/backup/file_gateway.dart';
 import 'package:smart_savings_challenge/domain/notifications/notification_gateway.dart';
 import 'package:smart_savings_challenge/domain/entities/enums.dart';
 import 'package:smart_savings_challenge/domain/usecases/challenge_service.dart';
@@ -61,7 +65,12 @@ Future<void> shutDown(WidgetTester t, AppDatabase db) async {
   await t.runAsync(db.close);
 }
 
-Future<void> pumpApp(WidgetTester tester, AppDatabase db) async {
+Future<void> pumpApp(
+  WidgetTester tester,
+  AppDatabase db, {
+  FileGateway? files,
+}) async {
+  files ??= FakeFiles();
   tester.view.physicalSize = const Size(430, 932);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -69,6 +78,7 @@ Future<void> pumpApp(WidgetTester tester, AppDatabase db) async {
     ProviderScope(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
+        fileGatewayProvider.overrideWithValue(files),
         notificationGatewayProvider.overrideWithValue(
           const NoopNotificationGateway(),
         ),
@@ -78,6 +88,21 @@ Future<void> pumpApp(WidgetTester tester, AppDatabase db) async {
     ),
   );
   await settle(tester);
+}
+
+class FakeFiles implements FileGateway {
+  String? savedName;
+  Uint8List? saved;
+  PickedFile? toPick;
+  @override
+  Future<bool> save(String fileName, Uint8List bytes) async {
+    savedName = fileName;
+    saved = bytes;
+    return true;
+  }
+
+  @override
+  Future<PickedFile?> pick() async => toPick;
 }
 
 NewChallengeInput boardInput() => NewChallengeInput(
@@ -312,6 +337,76 @@ void main() {
       expect(find.text('First step'), findsOneWidget);
       expect(find.textContaining('Unlocked'), findsWidgets);
       expect(find.text('Week warrior'), findsOneWidget);
+      await shutDown(tester, db);
+    },
+  );
+
+  testWidgets(
+    'backup: export saves a file, restore replaces data after confirmation; premium is honest',
+    (tester) async {
+      final files = FakeFiles();
+      await pumpApp(tester, db, files: files);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SavingsApp)),
+      );
+      await dbOp(tester, () async {
+        await container.read(challengeServiceProvider).create(boardInput());
+      });
+      await settle(tester, rounds: 6);
+
+      await tester.tap(find.text('Profile'));
+      await settle(tester, rounds: 6);
+      await tester.tap(find.text('Backup & transfer'));
+      await settle(tester, rounds: 6);
+      expect(find.text('Export backup'), findsOneWidget);
+
+      await tester.tap(find.text('Export backup'));
+      await settle(tester, rounds: 4);
+      await tester.tap(find.text('Without encryption'));
+      await settle(tester, rounds: 6);
+      expect(files.savedName, endsWith('.ssbackup'));
+      expect(String.fromCharCodes(files.saved!), contains('Annual board'));
+      expect(find.text('Backup saved (not encrypted).'), findsOneWidget);
+
+      // Delete everything locally, then restore from the picked file.
+      await dbOp(tester, () async {
+        final list = await container
+            .read(challengeRepositoryProvider)
+            .watchAll()
+            .first;
+        for (final c in list) {
+          await container
+              .read(challengeRepositoryProvider)
+              .delete(c.id, keepHistory: false);
+        }
+      });
+      files.toPick = PickedFile('b.ssbackup', files.saved!);
+      await tester.tap(find.text('Restore from file'));
+      await settle(tester, rounds: 6);
+      expect(find.text('Replace data on this device?'), findsOneWidget);
+      await tester.tap(find.text('Replace my data'));
+      await settle(tester, rounds: 8);
+      final restored = await dbOp(
+        tester,
+        () => container.read(challengeRepositoryProvider).watchAll().first,
+      );
+      expect(restored, hasLength(1));
+      expect(restored.single.title, 'Annual board');
+
+      await tester.scrollUntilVisible(
+        find.text('Google Drive backup'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Google Drive backup'));
+      await settle(tester, rounds: 6);
+      expect(find.text('Not available in this build yet'), findsOneWidget);
+      await tester.tap(find.text('Restore purchases'));
+      await settle(tester, rounds: 4);
+      expect(
+        find.text('The store is not connected in this build yet.'),
+        findsOneWidget,
+      );
       await shutDown(tester, db);
     },
   );
