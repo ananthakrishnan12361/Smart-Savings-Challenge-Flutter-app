@@ -6,11 +6,11 @@
 
 ## Resume point
 - **Last updated:** 2026-12-27
-- **Currently on:** Phase 6 done (102 tests). Next: Phase 7 (analytics), then 8+. Leftovers: 1.11, 1.12, 3.2, 3.5; real-device notification check.
-- **Checks at last update:** `flutter analyze` clean, 102 tests pass.
+- **Currently on:** Phases 6 and 7 done (111 tests). Next: Phase 8 (gamification/achievements), 9 (backup/transfer/premium adapters), 10 (ads architecture, disabled), 11 (final testing/Play prep). Leftovers: 1.11, 1.12, 3.2, 3.5; real-device notification check.
+- **Checks at last update:** `flutter analyze` clean, 111 tests pass; Chrome run verified analytics, settings, notifications page.
 - **Tooling gotchas (Windows Smart App Control):** codegen with `dart run build_runner build --force-jit`; Windows tests use system `winsqlite3` (pubspec `hooks`); release web build needs `--no-tree-shake-icons`.
-- **Test gotchas:** widget tests must run DB work through `dbOp()` and call `shutDown()`; override `notificationGatewayProvider` with the no-op gateway; list items below the fold need `scrollUntilVisible`. Do not pipe `flutter test` through `tail` for long runs.
-- **Known limit:** dashboard totals sum only challenges in the default currency.
+- **Test gotchas:** widget tests must run DB work through `dbOp()` and call `shutDown()`; override `notificationGatewayProvider` with the no-op gateway; list items below the fold need `scrollUntilVisible`; horizontally scrolled chips need `ensureVisible`.
+- **Known limits:** dashboard totals and analytics use only the default currency; notification sync runs inside the app shell.
 - **Blockers:** none.
 
 ## Decisions (fixed)
@@ -101,9 +101,9 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 ## Phase 7 — Analytics
 | # | Task | Status |
 |---|---|---|
-| 7.1 | Animated fl_chart graphs (daily, weekly, monthly, progress, target vs actual) | [ ] |
-| 7.2 | Date filters | [ ] |
-| 7.3 | Strategy-wise and savings-vs-investment charts | [ ] |
+| 7.1 | Animated fl_chart graphs (daily, weekly, monthly, progress, target vs actual) | [x] | `domain/engines/analytics_engine.dart` (pure) + fl_chart animated stacked bars (day/week/month auto), progress-vs-plan lines, donuts with tooltips; verified in Chrome |
+| 7.2 | Date filters | [x] | Filters 7d/30d/3m/6m/1y/custom date range; ranges clamp to today |
+| 7.3 | Strategy-wise and savings-vs-investment charts | [x] | Strategy distribution, savings-vs-investment, consistency (met %, perfect weeks, streaks); single currency, others excluded with a note |
 
 ## Phase 8 — Gamification
 | # | Task | Status |
@@ -150,7 +150,7 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 | ARCHITECTURE.md | [x] |
 | DATABASE_SCHEMA.md | [x] |
 | SAVINGS_STRATEGIES.md | [x] |
-| NOTIFICATION_LOGIC.md | [ ] |
+| NOTIFICATION_LOGIC.md | [x] |
 | PREMIUM_FEATURES.md | [ ] |
 | AD_MONETIZATION.md | [ ] |
 | DEVELOPMENT_PROGRESS.md | [ ] |
@@ -164,3 +164,4 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 - 2026-12-27 — Phase 4: strategy engine (7 strategies, registry), SAVINGS_STRATEGIES.md, 24 tests. Repaired TRACKER.md encoding.
 - 2026-12-27 — Phase 5: streak/prediction/stats engines, challenge+savings services, full MVP screens (create, list, detail, board, history, dashboard, settings), 83 tests, ARCHITECTURE.md.
 - 2026-12-27 — Phase 6: reminder planner, notification gateway/service/log, history page, settings, Android config, 19 new tests (102 total).
+- 2026-12-27 — Phase 7: analytics engine, charts, filters, analytics screen, NOTIFICATION_LOGIC.md; 111 tests.

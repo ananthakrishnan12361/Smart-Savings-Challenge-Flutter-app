@@ -236,4 +236,49 @@ void main() {
     expect(find.text('Annual board'), findsWidgets); // recent savings row
     await shutDown(tester, db);
   });
+
+  testWidgets('analytics tab: empty state, then charts and filters with data', (
+    tester,
+  ) async {
+    await pumpApp(tester, db);
+    await tester.tap(find.text('Analytics'));
+    await settle(tester, rounds: 6);
+    expect(find.text('No analytics yet'), findsOneWidget);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SavingsApp)),
+    );
+    await dbOp(tester, () async {
+      final c = await container
+          .read(challengeServiceProvider)
+          .create(boardInput());
+      await container
+          .read(savingsServiceProvider)
+          .confirm(
+            challengeId: c.id,
+            amount: Money.major(500),
+            on: DateTime(2026, 3, 2),
+          );
+    });
+    await settle(tester, rounds: 6);
+    expect(find.text('Analytics'), findsWidgets);
+    expect(find.text('Daily savings'), findsOneWidget);
+    expect(find.text('30 days'), findsOneWidget);
+    expect(find.text('₹500'), findsWidgets);
+
+    await tester.tap(find.text('3 months'));
+    await settle(tester, rounds: 6);
+    expect(find.text('Weekly savings'), findsOneWidget);
+    await tester.ensureVisible(find.text('1 year'));
+    await tester.tap(find.text('1 year'));
+    await settle(tester, rounds: 6);
+    expect(find.text('Monthly savings'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Consistency (overall)'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Consistency (overall)'), findsOneWidget);
+    await shutDown(tester, db);
+  });
 }
