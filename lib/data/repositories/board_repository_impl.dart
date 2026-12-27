@@ -15,52 +15,62 @@ class DriftBoardRepository implements BoardRepository {
   final AppDatabase _db;
 
   Future<Currency> _currencyOf(String challengeId) async {
-    final c = await (_db.select(_db.challenges)..where((t) => t.id.equals(challengeId))).getSingleOrNull();
+    final c = await (_db.select(
+      _db.challenges,
+    )..where((t) => t.id.equals(challengeId))).getSingleOrNull();
     return Currency.fromCode(c?.currency ?? Currency.inr.code);
   }
 
   @override
   Future<SavingsBoard> createBoard(SavingsBoard board, List<BoardItem> items) {
-    if (items.isEmpty) throw const InvalidEntryFailure('A board needs at least one box.');
+    if (items.isEmpty) {
+      throw const InvalidEntryFailure('A board needs at least one box.');
+    }
     // Integrity guard: boxes must add up to the board target exactly.
     final sum = items.fold<int>(0, (s, i) => s + i.amount.minor);
     if (sum != board.target.minor) {
-      throw InvalidEntryFailure('Boxes total $sum but the board target is ${board.target.minor}.');
+      throw InvalidEntryFailure(
+        'Boxes total $sum but the board target is ${board.target.minor}.',
+      );
     }
     return _db.transaction(() async {
-      await _db.into(_db.boards).insert(BoardsCompanion.insert(
-            id: board.id,
-            challengeId: board.challengeId,
-            title: board.title,
-            targetMinor: board.target.minor,
-            algorithm: board.algorithm,
-            config: Value(encodeJson(board.config)),
-            createdAt: board.createdAt,
-          ));
-      await _db.batch((b) => b.insertAll(
-            _db.boardItems,
-            [
-              for (final i in items)
-                BoardItemsCompanion.insert(
-                  id: i.id,
-                  boardId: board.id,
-                  amountMinor: i.amount.minor,
-                  sequence: i.sequence,
-                  dueDate: Value(i.dueDate == null ? null : toDateKey(i.dueDate!)),
-                ),
-            ],
-          ));
+      await _db
+          .into(_db.boards)
+          .insert(
+            BoardsCompanion.insert(
+              id: board.id,
+              challengeId: board.challengeId,
+              title: board.title,
+              targetMinor: board.target.minor,
+              algorithm: board.algorithm,
+              config: Value(encodeJson(board.config)),
+              createdAt: board.createdAt,
+            ),
+          );
+      await _db.batch(
+        (b) => b.insertAll(_db.boardItems, [
+          for (final i in items)
+            BoardItemsCompanion.insert(
+              id: i.id,
+              boardId: board.id,
+              amountMinor: i.amount.minor,
+              sequence: i.sequence,
+              dueDate: Value(i.dueDate == null ? null : toDateKey(i.dueDate!)),
+            ),
+        ]),
+      );
       return board;
     });
   }
 
   @override
   Future<SavingsBoard?> boardForChallenge(String challengeId) async {
-    final r = await (_db.select(_db.boards)
-          ..where((t) => t.challengeId.equals(challengeId))
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
-          ..limit(1))
-        .getSingleOrNull();
+    final r =
+        await (_db.select(_db.boards)
+              ..where((t) => t.challengeId.equals(challengeId))
+              ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+              ..limit(1))
+            .getSingleOrNull();
     if (r == null) return null;
     final cur = await _currencyOf(challengeId);
     return SavingsBoard(
@@ -75,7 +85,9 @@ class DriftBoardRepository implements BoardRepository {
   }
 
   Future<Currency> _boardCurrency(String boardId) async {
-    final b = await (_db.select(_db.boards)..where((t) => t.id.equals(boardId))).getSingleOrNull();
+    final b = await (_db.select(
+      _db.boards,
+    )..where((t) => t.id.equals(boardId))).getSingleOrNull();
     return b == null ? Currency.inr : _currencyOf(b.challengeId);
   }
 
@@ -93,7 +105,11 @@ class DriftBoardRepository implements BoardRepository {
             boardId: r.boardId,
             amount: Money(r.amountMinor, cur),
             sequence: r.sequence,
-            status: enumByName(BoardItemStatus.values, r.status, BoardItemStatus.pending),
+            status: enumByName(
+              BoardItemStatus.values,
+              r.status,
+              BoardItemStatus.pending,
+            ),
             completedEntryId: r.completedEntryId,
             completedAt: r.completedAt,
             dueDate: r.dueDate == null ? null : fromDateKey(r.dueDate!),
@@ -103,7 +119,8 @@ class DriftBoardRepository implements BoardRepository {
   }
 
   @override
-  Stream<BoardProgress> watchProgress(String boardId) => watchItems(boardId).map((items) {
+  Stream<BoardProgress> watchProgress(String boardId) =>
+      watchItems(boardId).map((items) {
         final cur = items.isEmpty ? Currency.inr : items.first.amount.currency;
         var total = Money.zero(cur);
         var done = Money.zero(cur);
@@ -115,6 +132,11 @@ class DriftBoardRepository implements BoardRepository {
             doneCount++;
           }
         }
-        return BoardProgress(total: total, completed: done, totalBoxes: items.length, completedBoxes: doneCount);
+        return BoardProgress(
+          total: total,
+          completed: done,
+          totalBoxes: items.length,
+          completedBoxes: doneCount,
+        );
       });
 }

@@ -1,18 +1,107 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/state_views.dart';
+import '../../../core/constants/app_spacing.dart';
+import '../../../core/money/currency.dart';
+import '../../../core/providers/preferences.dart';
+import '../../../core/widgets/responsive_body.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
-        body: SafeArea(
-          child: EmptyState(
-            icon: Icons.settings_rounded,
-            title: 'Settings',
-            message: 'Currency, theme and reminders. Coming soon.',
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = ref.watch(themeModeProvider);
+    final currency = ref.watch(defaultCurrencyProvider);
+    final t = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Profile & settings')),
+      body: SafeArea(
+        child: ResponsiveBody(
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            children: [
+              Text('Appearance', style: t.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              SegmentedButton<ThemeMode>(
+                segments: const [
+                  ButtonSegment(
+                    value: ThemeMode.system,
+                    label: Text('System'),
+                    icon: Icon(Icons.brightness_auto_rounded),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.light,
+                    label: Text('Light'),
+                    icon: Icon(Icons.light_mode_rounded),
+                  ),
+                  ButtonSegment(
+                    value: ThemeMode.dark,
+                    label: Text('Dark'),
+                    icon: Icon(Icons.dark_mode_rounded),
+                  ),
+                ],
+                selected: {theme},
+                onSelectionChanged: (s) =>
+                    ref.read(themeModeProvider.notifier).set(s.first),
+              ),
+              const SizedBox(height: 24),
+              Text('Default currency', style: t.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<Currency>(
+                isExpanded: true,
+                initialValue: currency,
+                items: [
+                  for (final c in Currency.supported)
+                    DropdownMenuItem(
+                      value: c,
+                      child: Text('${c.code} • ${c.name}'),
+                    ),
+                ],
+                onChanged: (c) => c == null
+                    ? null
+                    : ref.read(defaultCurrencyProvider.notifier).set(c),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Used for new challenges and the dashboard totals.',
+                style: t.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 24),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.lock_rounded,
+                            color: t.colorScheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Your data stays on this device',
+                              style: t.textTheme.titleSmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Smart Savings Challenge works fully offline. There is no account and nothing is uploaded. '
+                        'It is a tracking tool: it never moves money or invests for you. Entries are what you tell it you saved.',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-      );
+      ),
+    );
+  }
 }

@@ -26,7 +26,11 @@ class AppShell extends StatelessWidget {
         ),
         destinations: [
           for (final t in _tabs)
-            NavigationDestination(icon: Icon(t.$1), selectedIcon: Icon(t.$2), label: t.$3),
+            NavigationDestination(
+              icon: Icon(t.$1),
+              selectedIcon: Icon(t.$2),
+              label: t.$3,
+            ),
         ],
       ),
     );

@@ -18,11 +18,15 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
   return db;
 });
 
-final challengeRepositoryProvider =
-    Provider<ChallengeRepository>((ref) => DriftChallengeRepository(ref.watch(appDatabaseProvider)));
-final ledgerRepositoryProvider =
-    Provider<LedgerRepository>((ref) => DriftLedgerRepository(ref.watch(appDatabaseProvider)));
-final boardRepositoryProvider =
-    Provider<BoardRepository>((ref) => DriftBoardRepository(ref.watch(appDatabaseProvider)));
-final settingsRepositoryProvider =
-    Provider<SettingsRepository>((ref) => DriftSettingsRepository(ref.watch(appDatabaseProvider)));
+final challengeRepositoryProvider = Provider<ChallengeRepository>(
+  (ref) => DriftChallengeRepository(ref.watch(appDatabaseProvider)),
+);
+final ledgerRepositoryProvider = Provider<LedgerRepository>(
+  (ref) => DriftLedgerRepository(ref.watch(appDatabaseProvider)),
+);
+final boardRepositoryProvider = Provider<BoardRepository>(
+  (ref) => DriftBoardRepository(ref.watch(appDatabaseProvider)),
+);
+final settingsRepositoryProvider = Provider<SettingsRepository>(
+  (ref) => DriftSettingsRepository(ref.watch(appDatabaseProvider)),
+);

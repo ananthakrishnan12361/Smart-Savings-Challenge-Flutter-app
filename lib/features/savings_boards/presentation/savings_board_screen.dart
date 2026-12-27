@@ -1,18 +1,573 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/constants/app_spacing.dart';
+import '../../../core/money/money.dart';
+import '../../../core/providers/app_providers.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/calendar.dart';
+import '../../../core/utils/format.dart';
+import '../../../core/widgets/celebration.dart';
+import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/responsive_body.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../../domain/entities/enums.dart';
+import '../../../domain/entities/failures.dart';
+import '../../../domain/entities/savings_board.dart';
+import '../../../domain/usecases/overview_usecase.dart';
 
-class SavingsBoardScreen extends StatelessWidget {
-  const SavingsBoardScreen({super.key});
+class SavingsBoardScreen extends ConsumerStatefulWidget {
+  const SavingsBoardScreen({super.key, this.challengeId});
+  final String? challengeId;
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
-        body: SafeArea(
-          child: EmptyState(
-            icon: Icons.grid_view_rounded,
-            title: 'Savings board',
-            message: 'Pick a challenge to see its interactive board. Coming in Phase 4-5.',
+  ConsumerState<SavingsBoardScreen> createState() => _SavingsBoardScreenState();
+}
+
+class _SavingsBoardScreenState extends ConsumerState<SavingsBoardScreen> {
+  String? _selectedChallenge;
+  final Set<String> _selected = {};
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedChallenge = widget.challengeId;
+  }
+
+  @override
+  void didUpdateWidget(SavingsBoardScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.challengeId != null && widget.challengeId != old.challengeId) {
+      setState(() {
+        _selectedChallenge = widget.challengeId;
+        _selected.clear();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(overviewsProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Savings board')),
+      body: SafeArea(
+        child: async.when(
+          loading: () => const LoadingView(),
+          error: (e, _) => ErrorView(
+            message: 'Could not load boards.',
+            onRetry: () => ref.invalidate(overviewsProvider),
+          ),
+          data: (all) {
+            final boards = all
+                .where(
+                  (o) => o.challenge.strategyType == StrategyType.numberBoard,
+                )
+                .toList();
+            if (boards.isEmpty) {
+              return EmptyState(
+                icon: Icons.grid_view_rounded,
+                title: 'No savings boards yet',
+                message: 'Create a number-based savings challenge and tick off boxes as you save.',
+                actionLabel: 'Create a board',
+                onAction: () => context.push('/challenges/new'),
+              );
+            }
+            final sel =
+                boards
+                    .where((o) => o.challenge.id == _selectedChallenge)
+                    .firstOrNull ??
+                boards.first;
+            return ResponsiveBody(
+              child: Column(
+                children: [
+                  if (boards.length > 1)
+                    SizedBox(
+                      height: 52,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                          vertical: 6,
+                        ),
+                        itemCount: boards.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (_, i) => ChoiceChip(
+                          label: Text(boards[i].challenge.title),
+                          selected: boards[i].challenge.id == sel.challenge.id,
+                          onSelected: (_) => setState(() {
+                            _selectedChallenge = boards[i].challenge.id;
+                            _selected.clear();
+                          }),
+                        ),
+                      ),
+                    ),
+                  Expanded(
+                    child: _BoardView(
+                      key: ValueKey(sel.challenge.id),
+                      overview: sel,
+                      selected: _selected,
+                      busy: _busy,
+                      onToggle: _toggle,
+                      onConfirm: (items) => _confirm(sel, items),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  void _toggle(String id) => setState(
+    () => _selected.contains(id) ? _selected.remove(id) : _selected.add(id),
+  );
+
+  Future<void> _confirm(ChallengeOverview o, List<BoardItem> items) async {
+    final chosen = items
+        .where((i) => _selected.contains(i.id) && !i.isCompleted)
+        .toList();
+    if (chosen.isEmpty) return;
+    final total = chosen.fold(
+      Money.zero(o.challenge.currency),
+      (s, i) => s + i.amount,
+    );
+    final today = dateOnly(ref.read(clockProvider)());
+    final result = await showDialog<({DateTime date, String note})>(
+      context: context,
+      builder: (_) => _ConfirmBoxesDialog(
+        total: total,
+        count: chosen.length,
+        today: today,
+        start: o.challenge.startDate,
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final out = await ref
+          .read(savingsServiceProvider)
+          .completeBoxes(
+            challengeId: o.challenge.id,
+            boxIds: chosen.map((i) => i.id).toList(),
+            on: result.date,
+            kind: o.challenge.category,
+            note: result.note,
+          );
+      if (!mounted) return;
+      setState(_selected.clear);
+      showMessage(
+        context,
+        '${total.format()} saved on ${chosen.length} box${chosen.length == 1 ? '' : 'es'}',
+      );
+      await celebrateOutcome(context, out);
+    } on DomainFailure catch (e) {
+      if (mounted) showMessage(context, e.message, error: true);
+      setState(_selected.clear);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+}
+
+class _BoardView extends ConsumerWidget {
+  const _BoardView({
+    super.key,
+    required this.overview,
+    required this.selected,
+    required this.busy,
+    required this.onToggle,
+    required this.onConfirm,
+  });
+  final ChallengeOverview overview;
+  final Set<String> selected;
+  final bool busy;
+  final ValueChanged<String> onToggle;
+  final ValueChanged<List<BoardItem>> onConfirm;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = overview.challenge;
+    final boardAsync = ref.watch(boardProvider(c.id));
+    return boardAsync.when(
+      loading: () => const LoadingView(),
+      error: (e, _) => const ErrorView(message: 'Could not load this board.'),
+      data: (board) {
+        if (board == null) {
+          return const EmptyState(
+            icon: Icons.grid_off_rounded,
+            title: 'No board',
+            message: 'This challenge has no board.',
+          );
+        }
+        final items =
+            ref.watch(boardItemsProvider(board.id)).value ??
+            const <BoardItem>[];
+        final today = dateOnly(ref.watch(clockProvider)());
+        final canSave = c.status == ChallengeStatus.active;
+        final done = items
+            .where((i) => i.isCompleted)
+            .fold(Money.zero(c.currency), (s, i) => s + i.amount);
+        final selTotal = items
+            .where((i) => selected.contains(i.id))
+            .fold(Money.zero(c.currency), (s, i) => s + i.amount);
+        final completed = items.where((i) => i.isCompleted).length;
+
+        return Column(
+          children: [
+            _Summary(
+              title: c.title,
+              target: board.target,
+              done: done,
+              completed: completed,
+              pending: items.length - completed,
+              onOpen: () => context.push('/challenge/${c.id}'),
+            ),
+            if (!canSave)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                child: Text(
+                  c.status == ChallengeStatus.paused
+                      ? 'This challenge is paused. Resume it to save.'
+                      : 'This challenge is ${statusWord(c.status)}.',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            Expanded(
+              child: GridView.builder(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                ),
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 84,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1.05,
+                ),
+                itemCount: items.length,
+                itemBuilder: (_, i) {
+                  final item = items[i];
+                  return _BoxTile(
+                    item: item,
+                    selected: selected.contains(item.id),
+                    overdue:
+                        !item.isCompleted &&
+                        item.dueDate != null &&
+                        item.dueDate!.isBefore(today),
+                    onTap: () {
+                      if (item.isCompleted) {
+                        showMessage(
+                          context,
+                          '${item.amount.format()} already saved. Undo it from Transaction history.',
+                        );
+                      } else if (canSave) {
+                        onToggle(item.id);
+                      }
+                    },
+                  );
+                },
+              ),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              child: selected.isEmpty
+                  ? const SizedBox(width: double.infinity)
+                  : Container(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.md,
+                        AppSpacing.lg,
+                        AppSpacing.lg,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.08),
+                            blurRadius: 16,
+                          ),
+                        ],
+                      ),
+                      child: FilledButton.icon(
+                        onPressed: busy ? null : () => onConfirm(items),
+                        icon: const Icon(Icons.check_circle_rounded),
+                        label: Text(
+                          'Review ${selected.length} box${selected.length == 1 ? '' : 'es'} • ${selTotal.format()}',
+                        ),
+                      ),
+                    ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  String statusWord(ChallengeStatus s) => s.name;
+}
+
+class _Summary extends StatelessWidget {
+  const _Summary({
+    required this.title,
+    required this.target,
+    required this.done,
+    required this.completed,
+    required this.pending,
+    required this.onOpen,
+  });
+  final String title;
+  final Money target, done;
+  final int completed, pending;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = done.percentOf(target);
+    final t = Theme.of(context).textTheme;
+    Widget cell(String label, String value) => Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: t.titleSmall?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(label, style: t.labelSmall?.copyWith(color: Colors.white70)),
+        ],
+      ),
+    );
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.lg,
+        0,
+      ),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        gradient: AppColors.heroGradient,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: t.titleMedium?.copyWith(color: Colors.white),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Text(
+                '${pct.toStringAsFixed(1)}%',
+                style: t.titleMedium?.copyWith(
+                  color: AppColors.accent,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              IconButton(
+                onPressed: onOpen,
+                icon: const Icon(
+                  Icons.open_in_new_rounded,
+                  color: Colors.white70,
+                  size: 20,
+                ),
+                tooltip: 'Challenge details',
+              ),
+            ],
+          ),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: pct / 100),
+            duration: const Duration(milliseconds: 800),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, _) => ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: v,
+                minHeight: 8,
+                backgroundColor: Colors.white24,
+                color: AppColors.accent,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              cell('Target', target.format(compact: true)),
+              cell('Saved', done.format(compact: true)),
+              cell('Remaining', (target - done).format(compact: true)),
+              cell('Done', '$completed'),
+              cell('Pending', '$pending'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BoxTile extends StatelessWidget {
+  const _BoxTile({
+    required this.item,
+    required this.selected,
+    required this.overdue,
+    required this.onTap,
+  });
+  final BoardItem item;
+  final bool selected, overdue;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final done = item.isCompleted;
+    final Color bg, fg;
+    BorderSide border = BorderSide.none;
+    if (done) {
+      bg = AppColors.success;
+      fg = Colors.white;
+    } else if (selected) {
+      bg = t.colorScheme.primary;
+      fg = t.colorScheme.onPrimary;
+    } else if (overdue) {
+      bg = AppColors.danger.withValues(alpha: 0.12);
+      fg = AppColors.danger;
+      border = const BorderSide(color: AppColors.danger, width: 1.2);
+    } else {
+      bg = t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5);
+      fg = t.colorScheme.onSurface;
+    }
+    return Semantics(
+      label:
+          '${item.amount.format()} box, ${done
+              ? 'completed'
+              : selected
+              ? 'selected'
+              : overdue
+              ? 'overdue'
+              : 'pending'}',
+      button: true,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.fromBorderSide(border),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (done)
+                  const Icon(Icons.check_rounded, color: Colors.white, size: 18)
+                else if (selected)
+                  Icon(Icons.radio_button_checked_rounded, color: fg, size: 16),
+                Text(
+                  item.amount.format(compact: item.amount.minor >= 1000000),
+                  style: TextStyle(
+                    color: fg,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      );
+      ),
+    );
+  }
+}
+
+class _ConfirmBoxesDialog extends StatefulWidget {
+  const _ConfirmBoxesDialog({
+    required this.total,
+    required this.count,
+    required this.today,
+    required this.start,
+  });
+  final Money total;
+  final int count;
+  final DateTime today, start;
+  @override
+  State<_ConfirmBoxesDialog> createState() => _ConfirmBoxesDialogState();
+}
+
+class _ConfirmBoxesDialogState extends State<_ConfirmBoxesDialog> {
+  late DateTime _date = widget.today;
+  final _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Confirm your savings'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            widget.total.format(),
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          Text('${widget.count} box${widget.count == 1 ? '' : 'es'}'),
+          const SizedBox(height: 12),
+          const Text(
+            'Only confirm if you have really set this money aside. The app does not move money.',
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.calendar_today_rounded, size: 18),
+            label: Text(relativeDay(_date, widget.today)),
+            onPressed: () async {
+              final d = await showDatePicker(
+                context: context,
+                initialDate: _date,
+                firstDate: widget.start,
+                lastDate: widget.today,
+              );
+              if (d != null) setState(() => _date = dateOnly(d));
+            },
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _note,
+            decoration: const InputDecoration(labelText: 'Note (optional)'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Not yet'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(120, 44)),
+          onPressed: () =>
+              Navigator.pop(context, (date: _date, note: _note.text.trim())),
+          child: const Text('Yes, I saved it'),
+        ),
+      ],
+    );
+  }
 }

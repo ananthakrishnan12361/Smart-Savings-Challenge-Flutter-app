@@ -12,28 +12,35 @@ import '../../domain/entities/ledger_entry.dart';
 import '../../domain/repositories/ledger_repository.dart';
 
 class DriftLedgerRepository implements LedgerRepository {
-  DriftLedgerRepository(this._db, {DateTime Function()? clock, String Function()? newId})
-      : _now = clock ?? DateTime.now,
-        _newId = newId ?? (() => const Uuid().v4());
+  DriftLedgerRepository(
+    this._db, {
+    DateTime Function()? clock,
+    String Function()? newId,
+  }) : _now = clock ?? DateTime.now,
+       _newId = newId ?? (() => const Uuid().v4());
 
   final AppDatabase _db;
   final DateTime Function() _now;
   final String Function() _newId;
 
   static LedgerEntry toEntity(LedgerRow r) => LedgerEntry(
-        id: r.id,
-        challengeId: r.challengeId,
-        amount: Money(r.amountMinor, Currency.fromCode(r.currency)),
-        occurredOn: fromDateKey(r.occurredOn),
-        kind: enumByName(EntryKind.values, r.kind, EntryKind.savings),
-        entryType: enumByName(EntryType.values, r.entryType, EntryType.contribution),
-        strategyType: r.strategyType.isEmpty
-            ? null
-            : enumByName(StrategyType.values, r.strategyType, StrategyType.custom),
-        reversesId: r.reversesId,
-        note: r.note,
-        createdAt: r.createdAt,
-      );
+    id: r.id,
+    challengeId: r.challengeId,
+    amount: Money(r.amountMinor, Currency.fromCode(r.currency)),
+    occurredOn: fromDateKey(r.occurredOn),
+    kind: enumByName(EntryKind.values, r.kind, EntryKind.savings),
+    entryType: enumByName(
+      EntryType.values,
+      r.entryType,
+      EntryType.contribution,
+    ),
+    strategyType: r.strategyType.isEmpty
+        ? null
+        : enumByName(StrategyType.values, r.strategyType, StrategyType.custom),
+    reversesId: r.reversesId,
+    note: r.note,
+    createdAt: r.createdAt,
+  );
 
   @override
   Future<LedgerEntry> confirmContribution({
@@ -72,17 +79,27 @@ class DriftLedgerRepository implements LedgerRepository {
     String note = '',
   }) {
     final ids = boardItemIds.toSet().toList();
-    if (ids.isEmpty) throw const InvalidEntryFailure('Select at least one box.');
+    if (ids.isEmpty) {
+      throw const InvalidEntryFailure('Select at least one box.');
+    }
     return _db.transaction(() async {
-      final items = await (_db.select(_db.boardItems)..where((t) => t.id.isIn(ids))).get();
-      if (items.length != ids.length) throw const NotFoundFailure('Board box not found.');
+      final items = await (_db.select(
+        _db.boardItems,
+      )..where((t) => t.id.isIn(ids))).get();
+      if (items.length != ids.length) {
+        throw const NotFoundFailure('Board box not found.');
+      }
       if (items.any((i) => i.status == BoardItemStatus.completed.name)) {
         throw const DuplicateCompletionFailure();
       }
       final boardIds = items.map((i) => i.boardId).toSet();
-      final boards = await (_db.select(_db.boards)..where((t) => t.id.isIn(boardIds))).get();
+      final boards = await (_db.select(
+        _db.boards,
+      )..where((t) => t.id.isIn(boardIds))).get();
       if (boards.any((b) => b.challengeId != challengeId)) {
-        throw const InvalidEntryFailure('Box does not belong to this challenge.');
+        throw const InvalidEntryFailure(
+          'Box does not belong to this challenge.',
+        );
       }
       final ch = await _requireChallenge(challengeId, null);
       final currency = Currency.fromCode(ch.currency);
@@ -98,7 +115,9 @@ class DriftLedgerRepository implements LedgerRepository {
           note: note,
           entryType: EntryType.contribution,
         );
-        await (_db.update(_db.boardItems)..where((t) => t.id.equals(item.id))).write(
+        await (_db.update(
+          _db.boardItems,
+        )..where((t) => t.id.equals(item.id))).write(
           BoardItemsCompanion(
             status: Value(BoardItemStatus.completed.name),
             completedEntryId: Value(entry.id),
@@ -113,8 +132,9 @@ class DriftLedgerRepository implements LedgerRepository {
   }
 
   Future<ChallengeRow> _requireChallenge(String id, Currency? mustMatch) async {
-    final ch = await (_db.select(_db.challenges)..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
-        .getSingleOrNull();
+    final ch = await (_db.select(
+      _db.challenges,
+    )..where((t) => t.id.equals(id) & t.deletedAt.isNull())).getSingleOrNull();
     if (ch == null) throw NotFoundFailure('Challenge $id not found.');
     if (mustMatch != null && ch.currency != mustMatch.code) {
       throw const InvalidEntryFailure('Currency does not match the challenge.');
@@ -137,20 +157,26 @@ class DriftLedgerRepository implements LedgerRepository {
     Map<String, dynamic> extra = const {},
   }) async {
     final id = _newId();
-    await _db.into(_db.ledgerEntries).insert(LedgerEntriesCompanion.insert(
-          id: id,
-          challengeId: challengeId,
-          amountMinor: amount.minor,
-          currency: amount.currency.code,
-          occurredOn: toDateKey(occurredOn),
-          kind: kind.name,
-          entryType: entryType.name,
-          strategyType: Value(strategy?.name ?? ''),
-          note: Value(note),
-          extra: Value(encodeJson(extra)),
-          createdAt: _now(),
-        ));
-    final row = await (_db.select(_db.ledgerEntries)..where((t) => t.id.equals(id))).getSingle();
+    await _db
+        .into(_db.ledgerEntries)
+        .insert(
+          LedgerEntriesCompanion.insert(
+            id: id,
+            challengeId: challengeId,
+            amountMinor: amount.minor,
+            currency: amount.currency.code,
+            occurredOn: toDateKey(occurredOn),
+            kind: kind.name,
+            entryType: entryType.name,
+            strategyType: Value(strategy?.name ?? ''),
+            note: Value(note),
+            extra: Value(encodeJson(extra)),
+            createdAt: _now(),
+          ),
+        );
+    final row = await (_db.select(
+      _db.ledgerEntries,
+    )..where((t) => t.id.equals(id))).getSingle();
     return toEntity(row);
   }
 
@@ -159,49 +185,65 @@ class DriftLedgerRepository implements LedgerRepository {
       _db.transaction(() => _reverse(entryId, note));
 
   Future<LedgerEntry> _reverse(String entryId, String note) async {
-    final orig =
-        await (_db.select(_db.ledgerEntries)..where((t) => t.id.equals(entryId))).getSingleOrNull();
+    final orig = await (_db.select(
+      _db.ledgerEntries,
+    )..where((t) => t.id.equals(entryId))).getSingleOrNull();
     if (orig == null) throw NotFoundFailure('Entry $entryId not found.');
     if (orig.entryType == EntryType.reversal.name) {
       throw const InvalidEntryFailure('A reversal cannot be reversed.');
     }
-    final already = await (_db.select(_db.ledgerEntries)..where((t) => t.reversesId.equals(entryId)))
-        .getSingleOrNull();
+    final already = await (_db.select(
+      _db.ledgerEntries,
+    )..where((t) => t.reversesId.equals(entryId))).getSingleOrNull();
     if (already != null) throw const AlreadyReversedFailure();
 
     final id = _newId();
-    await _db.into(_db.ledgerEntries).insert(LedgerEntriesCompanion.insert(
-          id: id,
-          challengeId: orig.challengeId,
-          amountMinor: -orig.amountMinor,
-          currency: orig.currency,
-          occurredOn: orig.occurredOn,
-          kind: orig.kind,
-          entryType: EntryType.reversal.name,
-          strategyType: Value(orig.strategyType),
-          reversesId: Value(entryId),
-          note: Value(note),
-          createdAt: _now(),
-        ));
+    await _db
+        .into(_db.ledgerEntries)
+        .insert(
+          LedgerEntriesCompanion.insert(
+            id: id,
+            challengeId: orig.challengeId,
+            amountMinor: -orig.amountMinor,
+            currency: orig.currency,
+            occurredOn: orig.occurredOn,
+            kind: orig.kind,
+            entryType: EntryType.reversal.name,
+            strategyType: Value(orig.strategyType),
+            reversesId: Value(entryId),
+            note: Value(note),
+            createdAt: _now(),
+          ),
+        );
     // Reopen any board boxes this entry had completed.
-    await (_db.update(_db.boardItems)..where((t) => t.completedEntryId.equals(entryId))).write(
+    await (_db.update(
+      _db.boardItems,
+    )..where((t) => t.completedEntryId.equals(entryId))).write(
       const BoardItemsCompanion(
         status: Value('pending'),
         completedEntryId: Value(null),
         completedAt: Value(null),
       ),
     );
-    final row = await (_db.select(_db.ledgerEntries)..where((t) => t.id.equals(id))).getSingle();
+    final row = await (_db.select(
+      _db.ledgerEntries,
+    )..where((t) => t.id.equals(id))).getSingle();
     return toEntity(row);
   }
 
   @override
-  Future<LedgerEntry> correct(String entryId, {required Money newAmount, String note = ''}) {
+  Future<LedgerEntry> correct(
+    String entryId, {
+    required Money newAmount,
+    String note = '',
+  }) {
     if (newAmount.minor <= 0) {
       throw const InvalidEntryFailure('Amount must be greater than zero.');
     }
     return _db.transaction(() async {
-      final orig = await (_db.select(_db.ledgerEntries)..where((t) => t.id.equals(entryId))).getSingleOrNull();
+      final orig = await (_db.select(
+        _db.ledgerEntries,
+      )..where((t) => t.id.equals(entryId))).getSingleOrNull();
       if (orig == null) throw NotFoundFailure('Entry $entryId not found.');
       await _reverse(entryId, 'Corrected');
       final entry = await _insert(
@@ -211,7 +253,11 @@ class DriftLedgerRepository implements LedgerRepository {
         kind: enumByName(EntryKind.values, orig.kind, EntryKind.savings),
         strategy: orig.strategyType.isEmpty
             ? null
-            : enumByName(StrategyType.values, orig.strategyType, StrategyType.custom),
+            : enumByName(
+                StrategyType.values,
+                orig.strategyType,
+                StrategyType.custom,
+              ),
         note: note,
         entryType: EntryType.correction,
         extra: {'corrects': entryId},
@@ -225,41 +271,61 @@ class DriftLedgerRepository implements LedgerRepository {
   Stream<List<LedgerEntry>> watchForChallenge(String challengeId) {
     final q = _db.select(_db.ledgerEntries)
       ..where((t) => t.challengeId.equals(challengeId))
-      ..orderBy([(t) => OrderingTerm.desc(t.occurredOn), (t) => OrderingTerm.desc(t.createdAt)]);
+      ..orderBy([
+        (t) => OrderingTerm.desc(t.occurredOn),
+        (t) => OrderingTerm.desc(t.createdAt),
+      ]);
     return q.watch().map((r) => r.map(toEntity).toList());
   }
 
   @override
-  Future<List<LedgerEntry>> forChallenge(String challengeId) => watchForChallenge(challengeId).first;
+  Future<List<LedgerEntry>> forChallenge(String challengeId) =>
+      watchForChallenge(challengeId).first;
 
   @override
-  Future<List<LedgerEntry>> recent({int limit = 20}) => watchRecent(limit: limit).first;
+  Future<List<LedgerEntry>> recent({int limit = 20}) =>
+      watchRecent(limit: limit).first;
 
   @override
   Stream<List<LedgerEntry>> watchRecent({int limit = 20}) {
     final q = _db.select(_db.ledgerEntries)
       ..where((t) => t.entryType.equals(EntryType.reversal.name).not())
-      ..orderBy([(t) => OrderingTerm.desc(t.occurredOn), (t) => OrderingTerm.desc(t.createdAt)])
+      ..orderBy([
+        (t) => OrderingTerm.desc(t.occurredOn),
+        (t) => OrderingTerm.desc(t.createdAt),
+      ])
       ..limit(limit);
     return q.watch().map((r) => r.map(toEntity).toList());
   }
 
   @override
-  Future<List<LedgerEntry>> between(DateTime from, DateTime to, {String? challengeId}) async {
+  Future<List<LedgerEntry>> between(
+    DateTime from,
+    DateTime to, {
+    String? challengeId,
+  }) async {
     final q = _db.select(_db.ledgerEntries)
-      ..where((t) =>
-          t.occurredOn.isBiggerOrEqualValue(toDateKey(from)) &
-          t.occurredOn.isSmallerOrEqualValue(toDateKey(to)))
-      ..orderBy([(t) => OrderingTerm.asc(t.occurredOn), (t) => OrderingTerm.asc(t.createdAt)]);
+      ..where(
+        (t) =>
+            t.occurredOn.isBiggerOrEqualValue(toDateKey(from)) &
+            t.occurredOn.isSmallerOrEqualValue(toDateKey(to)),
+      )
+      ..orderBy([
+        (t) => OrderingTerm.asc(t.occurredOn),
+        (t) => OrderingTerm.asc(t.createdAt),
+      ]);
     if (challengeId != null) q.where((t) => t.challengeId.equals(challengeId));
     return (await q.get()).map(toEntity).toList();
   }
 
   @override
   Future<Set<String>> reversedIds(String challengeId) async {
-    final rows = await (_db.select(_db.ledgerEntries)
-          ..where((t) => t.challengeId.equals(challengeId) & t.reversesId.isNotNull()))
-        .get();
+    final rows =
+        await (_db.select(_db.ledgerEntries)..where(
+              (t) =>
+                  t.challengeId.equals(challengeId) & t.reversesId.isNotNull(),
+            ))
+            .get();
     return rows.map((r) => r.reversesId!).toSet();
   }
 }

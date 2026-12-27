@@ -15,13 +15,17 @@ import '../database/database_providers.dart';
 final clockProvider = Provider<DateTime Function()>((_) => DateTime.now);
 
 final strategyRegistryProvider = Provider((_) => StrategyRegistry.defaults());
-final plannerProvider = Provider((ref) => ChallengePlanner(ref.watch(strategyRegistryProvider)));
+final plannerProvider = Provider(
+  (ref) => ChallengePlanner(ref.watch(strategyRegistryProvider)),
+);
 
-final overviewUseCaseProvider = Provider((ref) => OverviewUseCase(
-      challenges: ref.watch(challengeRepositoryProvider),
-      ledger: ref.watch(ledgerRepositoryProvider),
-      planner: ref.watch(plannerProvider),
-    ));
+final overviewUseCaseProvider = Provider(
+  (ref) => OverviewUseCase(
+    challenges: ref.watch(challengeRepositoryProvider),
+    ledger: ref.watch(ledgerRepositoryProvider),
+    planner: ref.watch(plannerProvider),
+  ),
+);
 
 final challengeServiceProvider = Provider((ref) {
   final db = ref.watch(appDatabaseProvider);
@@ -29,17 +33,20 @@ final challengeServiceProvider = Provider((ref) {
     challenges: ref.watch(challengeRepositoryProvider),
     boards: ref.watch(boardRepositoryProvider),
     registry: ref.watch(strategyRegistryProvider),
-    runInTransaction: <T>(Future<T> Function() action) => db.transaction(action),
+    runInTransaction: <T>(Future<T> Function() action) =>
+        db.transaction(action),
     clock: ref.watch(clockProvider),
   );
 });
 
-final savingsServiceProvider = Provider((ref) => SavingsService(
-      ledger: ref.watch(ledgerRepositoryProvider),
-      challenges: ref.watch(challengeRepositoryProvider),
-      overviews: ref.watch(overviewUseCaseProvider),
-      clock: ref.watch(clockProvider),
-    ));
+final savingsServiceProvider = Provider(
+  (ref) => SavingsService(
+    ledger: ref.watch(ledgerRepositoryProvider),
+    challenges: ref.watch(challengeRepositoryProvider),
+    overviews: ref.watch(overviewUseCaseProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
 
 /// All non-deleted challenges with computed progress, streaks and predictions.
 /// Recomputed whenever challenges, ledger or board boxes change.
@@ -49,23 +56,31 @@ final overviewsProvider = StreamProvider<List<ChallengeOverview>>((ref) async* {
   final clock = ref.watch(clockProvider);
   yield await useCase.loadAll(clock());
   final updates = db.tableUpdates(
-    TableUpdateQuery.onAllTables([db.challenges, db.ledgerEntries, db.boardItems]),
+    TableUpdateQuery.onAllTables([
+      db.challenges,
+      db.ledgerEntries,
+      db.boardItems,
+    ]),
   );
   await for (final _ in updates) {
     yield await useCase.loadAll(clock());
   }
 });
 
-final overviewProvider = Provider.family<AsyncValue<ChallengeOverview?>, String>((ref, id) {
-  return ref.watch(overviewsProvider).whenData((list) {
-    for (final o in list) {
-      if (o.challenge.id == id) return o;
-    }
-    return null;
-  });
-});
+final overviewProvider =
+    Provider.family<AsyncValue<ChallengeOverview?>, String>((ref, id) {
+      return ref.watch(overviewsProvider).whenData((list) {
+        for (final o in list) {
+          if (o.challenge.id == id) return o;
+        }
+        return null;
+      });
+    });
 
-final boardProvider = FutureProvider.family<SavingsBoard?, String>((ref, challengeId) {
+final boardProvider = FutureProvider.family<SavingsBoard?, String>((
+  ref,
+  challengeId,
+) {
   ref.watch(overviewsProvider); // refresh together with challenge changes
   return ref.watch(boardRepositoryProvider).boardForChallenge(challengeId);
 });
@@ -79,5 +94,12 @@ final recentEntriesProvider = StreamProvider<List<LedgerEntry>>(
 );
 
 /// Convenience: only challenges that are running.
-final activeOverviewsProvider = Provider<AsyncValue<List<ChallengeOverview>>>((ref) =>
-    ref.watch(overviewsProvider).whenData((l) => l.where((o) => o.challenge.status == ChallengeStatus.active).toList()));
+final activeOverviewsProvider = Provider<AsyncValue<List<ChallengeOverview>>>(
+  (ref) => ref
+      .watch(overviewsProvider)
+      .whenData(
+        (l) => l
+            .where((o) => o.challenge.status == ChallengeStatus.active)
+            .toList(),
+      ),
+);

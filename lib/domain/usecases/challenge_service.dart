@@ -67,8 +67,10 @@ class ChallengeService {
   final TransactionRunner runInTransaction;
   final DateTime Function() _now;
 
-  static Frequency frequencyFor(StrategyType t, Frequency? boardFrequency) => switch (t) {
-        StrategyType.fixedDaily || StrategyType.progressiveDaily => Frequency.daily,
+  static Frequency frequencyFor(StrategyType t, Frequency? boardFrequency) =>
+      switch (t) {
+        StrategyType.fixedDaily ||
+        StrategyType.progressiveDaily => Frequency.daily,
         StrategyType.weekly || StrategyType.fiftyTwoWeek => Frequency.weekly,
         StrategyType.monthly => Frequency.monthly,
         StrategyType.custom => Frequency.custom,
@@ -77,16 +79,22 @@ class ChallengeService {
 
   /// Generates the plan (throws [StrategyConfigException] with a user-friendly
   /// message if invalid) without saving anything. Used for the live preview.
-  StrategyPlan preview(NewChallengeInput i) => registry.forType(i.strategyType).generate(StrategyRequest(
-        currency: i.currency,
-        params: i.params,
-        startDate: i.startDate,
-        endDate: i.endDate,
-        target: i.target,
-      ));
+  StrategyPlan preview(NewChallengeInput i) => registry
+      .forType(i.strategyType)
+      .generate(
+        StrategyRequest(
+          currency: i.currency,
+          params: i.params,
+          startDate: i.startDate,
+          endDate: i.endDate,
+          target: i.target,
+        ),
+      );
 
   Future<Challenge> create(NewChallengeInput i) async {
-    if (i.title.trim().isEmpty) throw const InvalidEntryFailure('Give your challenge a name.');
+    if (i.title.trim().isEmpty) {
+      throw const InvalidEntryFailure('Give your challenge a name.');
+    }
     final plan = preview(i);
     final isBoard = i.strategyType == StrategyType.numberBoard;
     final target = isBoard ? i.target! : plan.total;
@@ -99,21 +107,23 @@ class ChallengeService {
     };
 
     return runInTransaction(() async {
-      final c = await challenges.create(Challenge(
-        id: '',
-        title: i.title,
-        description: i.description,
-        notes: i.notes,
-        target: target,
-        startDate: dateOnly(i.startDate),
-        endDate: lastDue == null ? null : dateOnly(lastDue),
-        strategyType: i.strategyType,
-        frequency: frequencyFor(i.strategyType, i.frequency),
-        category: i.category,
-        config: config,
-        createdAt: now,
-        updatedAt: now,
-      ));
+      final c = await challenges.create(
+        Challenge(
+          id: '',
+          title: i.title,
+          description: i.description,
+          notes: i.notes,
+          target: target,
+          startDate: dateOnly(i.startDate),
+          endDate: lastDue == null ? null : dateOnly(lastDue),
+          strategyType: i.strategyType,
+          frequency: frequencyFor(i.strategyType, i.frequency),
+          category: i.category,
+          config: config,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
       if (isBoard) {
         const uuid = Uuid();
         final boardId = uuid.v4();
@@ -129,7 +139,12 @@ class ChallengeService {
           ),
           [
             for (final it in plan.items)
-              BoardItem(id: uuid.v4(), boardId: boardId, amount: it.amount, sequence: it.sequence),
+              BoardItem(
+                id: uuid.v4(),
+                boardId: boardId,
+                amount: it.amount,
+                sequence: it.sequence,
+              ),
           ],
         );
       }
@@ -140,34 +155,51 @@ class ChallengeService {
   Future<void> pause(String id) async {
     final c = await _require(id);
     if (c.status != ChallengeStatus.active) return;
-    await challenges.update(c.copyWith(
-      status: ChallengeStatus.paused,
-      config: PauseHistory.pause(c.config, dateOnly(_now())),
-    ));
+    await challenges.update(
+      c.copyWith(
+        status: ChallengeStatus.paused,
+        config: PauseHistory.pause(c.config, dateOnly(_now())),
+      ),
+    );
   }
 
   Future<void> resume(String id) async {
     final c = await _require(id);
     if (c.status != ChallengeStatus.paused) return;
-    await challenges.update(c.copyWith(
-      status: ChallengeStatus.active,
-      config: PauseHistory.resume(c.config, dateOnly(_now())),
-    ));
+    await challenges.update(
+      c.copyWith(
+        status: ChallengeStatus.active,
+        config: PauseHistory.resume(c.config, dateOnly(_now())),
+      ),
+    );
   }
 
-  Future<void> cancel(String id) => challenges.setStatus(id, ChallengeStatus.cancelled);
+  Future<void> cancel(String id) =>
+      challenges.setStatus(id, ChallengeStatus.cancelled);
 
-  Future<void> updateDetails(String id, {String? title, String? description, String? notes}) async {
+  Future<void> updateDetails(
+    String id, {
+    String? title,
+    String? description,
+    String? notes,
+  }) async {
     final c = await _require(id);
-    if (title != null && title.trim().isEmpty) throw const InvalidEntryFailure('Name cannot be empty.');
-    await challenges.update(c.copyWith(title: title?.trim(), description: description, notes: notes));
+    if (title != null && title.trim().isEmpty) {
+      throw const InvalidEntryFailure('Name cannot be empty.');
+    }
+    await challenges.update(
+      c.copyWith(title: title?.trim(), description: description, notes: notes),
+    );
   }
 
-  Future<void> delete(String id, {required bool keepHistory}) => challenges.delete(id, keepHistory: keepHistory);
+  Future<void> delete(String id, {required bool keepHistory}) =>
+      challenges.delete(id, keepHistory: keepHistory);
 
   Future<Challenge> _require(String id) async {
     final c = await challenges.getById(id);
-    if (c == null || c.isDeleted) throw NotFoundFailure('Challenge $id not found.');
+    if (c == null || c.isDeleted) {
+      throw NotFoundFailure('Challenge $id not found.');
+    }
     return c;
   }
 }

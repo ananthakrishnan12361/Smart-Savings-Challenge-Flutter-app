@@ -25,12 +25,43 @@ class Currency {
     return v;
   }
 
-  static const inr = Currency(code: 'INR', symbol: '₹', name: 'Indian Rupee', locale: 'en_IN');
-  static const usd = Currency(code: 'USD', symbol: '\$', name: 'US Dollar', locale: 'en_US');
-  static const eur = Currency(code: 'EUR', symbol: '€', name: 'Euro', locale: 'de_DE');
-  static const gbp = Currency(code: 'GBP', symbol: '£', name: 'British Pound', locale: 'en_GB');
-  static const aed = Currency(code: 'AED', symbol: 'AED ', name: 'UAE Dirham', locale: 'en_US');
-  static const jpy = Currency(code: 'JPY', symbol: '¥', name: 'Japanese Yen', locale: 'ja_JP', decimalDigits: 0);
+  static const inr = Currency(
+    code: 'INR',
+    symbol: '₹',
+    name: 'Indian Rupee',
+    locale: 'en_IN',
+  );
+  static const usd = Currency(
+    code: 'USD',
+    symbol: '\$',
+    name: 'US Dollar',
+    locale: 'en_US',
+  );
+  static const eur = Currency(
+    code: 'EUR',
+    symbol: '€',
+    name: 'Euro',
+    locale: 'de_DE',
+  );
+  static const gbp = Currency(
+    code: 'GBP',
+    symbol: '£',
+    name: 'British Pound',
+    locale: 'en_GB',
+  );
+  static const aed = Currency(
+    code: 'AED',
+    symbol: 'AED ',
+    name: 'UAE Dirham',
+    locale: 'en_US',
+  );
+  static const jpy = Currency(
+    code: 'JPY',
+    symbol: '¥',
+    name: 'Japanese Yen',
+    locale: 'ja_JP',
+    decimalDigits: 0,
+  );
 
   static const supported = <Currency>[inr, usd, eur, gbp, aed, jpy];
 

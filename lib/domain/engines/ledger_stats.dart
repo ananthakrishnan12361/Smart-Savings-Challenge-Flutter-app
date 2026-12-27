@@ -17,8 +17,10 @@ Map<DateTime, int> netByDay(Iterable<LedgerEntry> entries) {
 }
 
 /// Dates with a positive net amount: the only days that count for streaks.
-Set<DateTime> contributionDays(Iterable<LedgerEntry> entries) =>
-    {for (final e in netByDay(entries).entries) if (e.value > 0) e.key};
+Set<DateTime> contributionDays(Iterable<LedgerEntry> entries) => {
+  for (final e in netByDay(entries).entries)
+    if (e.value > 0) e.key,
+};
 
 class LedgerStats extends Equatable {
   const LedgerStats({
@@ -39,10 +41,17 @@ class LedgerStats extends Equatable {
   final Money highest;
   final int completedCount;
 
-  static LedgerStats compute(Iterable<LedgerEntry> entries, DateTime now, Currency currency) {
+  static LedgerStats compute(
+    Iterable<LedgerEntry> entries,
+    DateTime now,
+    Currency currency,
+  ) {
     final t = dateOnly(now);
     final ws = weekStart(t);
-    final reversed = {for (final e in entries) if (e.reversesId != null) e.reversesId!};
+    final reversed = {
+      for (final e in entries)
+        if (e.reversesId != null) e.reversesId!,
+    };
     var total = 0, today = 0, week = 0, month = 0, highest = 0, count = 0;
     DateTime? first;
     for (final e in entries) {
@@ -51,7 +60,8 @@ class LedgerStats extends Equatable {
       if (sameDay(d, t)) today += e.amount.minor;
       if (!d.isBefore(ws) && !d.isAfter(t)) week += e.amount.minor;
       if (d.year == t.year && d.month == t.month) month += e.amount.minor;
-      final live = e.entryType != EntryType.reversal && !reversed.contains(e.id);
+      final live =
+          e.entryType != EntryType.reversal && !reversed.contains(e.id);
       if (live) {
         count++;
         if (e.amount.minor > highest) highest = e.amount.minor;
@@ -71,5 +81,13 @@ class LedgerStats extends Equatable {
   }
 
   @override
-  List<Object?> get props => [total, today, thisWeek, thisMonth, averageDaily, highest, completedCount];
+  List<Object?> get props => [
+    total,
+    today,
+    thisWeek,
+    thisMonth,
+    averageDaily,
+    highest,
+    completedCount,
+  ];
 }

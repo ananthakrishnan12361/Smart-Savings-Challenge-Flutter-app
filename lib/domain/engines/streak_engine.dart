@@ -46,9 +46,15 @@ class StreakResult extends Equatable {
 
   @override
   List<Object?> get props => [
-        currentStreak, longestStreak, lastContributionDate, missedSlots, metSlots,
-        pendingSlot, history, weeklyConsistencyPercent,
-      ];
+    currentStreak,
+    longestStreak,
+    lastContributionDate,
+    missedSlots,
+    metSlots,
+    pendingSlot,
+    history,
+    weeklyConsistencyPercent,
+  ];
 }
 
 /// Computes streaks from the challenge schedule, never from app opens.
@@ -63,7 +69,10 @@ class StreakEngine {
 
   static const milestones = [3, 7, 14, 30, 50, 100, 365];
 
-  static List<int> reachedMilestones(int streak) => [for (final m in milestones) if (streak >= m) m];
+  static List<int> reachedMilestones(int streak) => [
+    for (final m in milestones)
+      if (streak >= m) m,
+  ];
 
   static int? nextMilestone(int streak) {
     for (final m in milestones) {
@@ -82,7 +91,9 @@ class StreakEngine {
     final days = contributionDates.map(dateOnly).toSet().toList()..sort();
     final ordered = [...slots]..sort((a, b) => a.start.compareTo(b.start));
 
-    bool paused(Slot s) => pausedRanges.any((r) => !s.start.isBefore(r.from) && !s.end.isAfter(r.to));
+    bool paused(Slot s) => pausedRanges.any(
+      (r) => !s.start.isBefore(r.from) && !s.end.isAfter(r.to),
+    );
     bool met(Slot s) => days.any(s.contains);
 
     var run = 0, longest = 0, metCount = 0;
@@ -124,7 +135,9 @@ class StreakEngine {
     final current = run; // streak that is still alive at the end
     closeRun();
 
-    final resolvedWeeks = weekOutcome.values.where((w) => w.pending == 0 && (w.met + w.missed) > 0).toList();
+    final resolvedWeeks = weekOutcome.values
+        .where((w) => w.pending == 0 && (w.met + w.missed) > 0)
+        .toList();
     final fullWeeks = resolvedWeeks.where((w) => w.missed == 0).length;
 
     return StreakResult(
@@ -135,7 +148,9 @@ class StreakEngine {
       metSlots: metCount,
       pendingSlot: pending,
       history: history,
-      weeklyConsistencyPercent: resolvedWeeks.isEmpty ? 0 : fullWeeks * 100 / resolvedWeeks.length,
+      weeklyConsistencyPercent: resolvedWeeks.isEmpty
+          ? 0
+          : fullWeeks * 100 / resolvedWeeks.length,
     );
   }
 }

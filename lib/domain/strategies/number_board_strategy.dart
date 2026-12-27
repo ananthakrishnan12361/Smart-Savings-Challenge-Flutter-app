@@ -32,7 +32,8 @@ class NumberBoardStrategy implements SavingsStrategy {
   @override
   String get displayName => 'Number savings board';
   @override
-  String get description => 'Tap boxes of different amounts until you reach your target.';
+  String get description =>
+      'Tap boxes of different amounts until you reach your target.';
 
   @override
   StrategyPlan generate(StrategyRequest r) {
@@ -43,16 +44,24 @@ class NumberBoardStrategy implements SavingsStrategy {
     final p = Params(r.params);
     final algo = BoardAlgorithm.values.firstWhere(
       (a) => a.name == (p.optString('algorithm') ?? 'linear'),
-      orElse: () => throw const StrategyConfigException('Unknown board algorithm.'),
+      orElse: () =>
+          throw const StrategyConfigException('Unknown board algorithm.'),
     );
     final unit = p.optInt('roundToMinor') ?? r.currency.minorPerMajor;
-    if (unit <= 0) throw const StrategyConfigException('Rounding unit must be positive.');
+    if (unit <= 0) {
+      throw const StrategyConfigException('Rounding unit must be positive.');
+    }
 
     final warnings = <String>[];
     final boxes = switch (algo) {
       BoardAlgorithm.linear => _linear(p, target.minor, unit, warnings),
       BoardAlgorithm.equalSplit => _equalSplit(p, target.minor, unit),
-      BoardAlgorithm.ascendingFit => _ascendingFit(p, target.minor, unit, warnings),
+      BoardAlgorithm.ascendingFit => _ascendingFit(
+        p,
+        target.minor,
+        unit,
+        warnings,
+      ),
     };
 
     final seed = p.optInt('shuffleSeed');
@@ -61,10 +70,14 @@ class NumberBoardStrategy implements SavingsStrategy {
     final sum = boxes.fold<int>(0, (a, b) => a + b);
     if (sum != target.minor || boxes.any((b) => b <= 0)) {
       // Defensive: never hand back a board that does not match the target.
-      throw StateError('Board total $sum does not match target ${target.minor}.');
+      throw StateError(
+        'Board total $sum does not match target ${target.minor}.',
+      );
     }
     if (boxes.length > kMaxPlanItems) {
-      throw const StrategyConfigException('Too many boxes. Increase the step or reduce the range.');
+      throw const StrategyConfigException(
+        'Too many boxes. Increase the step or reduce the range.',
+      );
     }
     return StrategyPlan(
       type: type,
@@ -83,14 +96,24 @@ class NumberBoardStrategy implements SavingsStrategy {
     final max = p.optInt('maxMinor');
     final count = p.optInt('boxCount');
     if (max == null && count == null) {
-      throw const StrategyConfigException('Set a maximum amount or a number of boxes.');
+      throw const StrategyConfigException(
+        'Set a maximum amount or a number of boxes.',
+      );
     }
-    if (max != null && max < min) throw const StrategyConfigException('Maximum must be at least the minimum.');
+    if (max != null && max < min) {
+      throw const StrategyConfigException(
+        'Maximum must be at least the minimum.',
+      );
+    }
 
     final boxes = <int>[];
-    for (var v = min;
-        (max == null || v <= max) && (count == null || boxes.length < count) && boxes.length <= kMaxPlanItems;
-        v += inc) {
+    for (
+      var v = min;
+      (max == null || v <= max) &&
+          (count == null || boxes.length < count) &&
+          boxes.length <= kMaxPlanItems;
+      v += inc
+    ) {
       boxes.add(v);
     }
     final base = boxes.fold<int>(0, (a, b) => a + b);
@@ -118,9 +141,12 @@ class NumberBoardStrategy implements SavingsStrategy {
       while (diff > 0) {
         var b = math.min(diff, cap);
         final rest = diff - b;
-        if (rest > 0 && rest < min) b = diff - min; // keep the final remainder >= min
+        if (rest > 0 && rest < min) {
+          b = diff - min; // keep the final remainder >= min
+        }
         if (b < min) {
-          boxes[boxes.length - 1] += diff; // tiny remainder: merge into last box
+          boxes[boxes.length - 1] +=
+              diff; // tiny remainder: merge into last box
           break;
         }
         boxes.add(b);
@@ -149,13 +175,26 @@ class NumberBoardStrategy implements SavingsStrategy {
         }
       }
     }
-    if (boxes.isEmpty) throw const StrategyConfigException('Target is too small for this minimum amount.');
+    if (boxes.isEmpty) {
+      throw const StrategyConfigException(
+        'Target is too small for this minimum amount.',
+      );
+    }
   }
 
   List<int> _equalSplit(Params p, int target, int unit) {
-    final n = p.reqInt('boxCount', min: 1, max: kMaxPlanItems, label: 'Number of boxes');
+    final n = p.reqInt(
+      'boxCount',
+      min: 1,
+      max: kMaxPlanItems,
+      label: 'Number of boxes',
+    );
     final base = (target ~/ n) ~/ unit * unit;
-    if (base <= 0) throw const StrategyConfigException('Target is too small for that many boxes.');
+    if (base <= 0) {
+      throw const StrategyConfigException(
+        'Target is too small for that many boxes.',
+      );
+    }
     final boxes = List<int>.filled(n, base);
     var left = target - base * n;
     for (var i = n - 1; left >= unit; i = i == 0 ? n - 1 : i - 1) {
@@ -166,11 +205,27 @@ class NumberBoardStrategy implements SavingsStrategy {
     return boxes;
   }
 
-  List<int> _ascendingFit(Params p, int target, int unit, List<String> warnings) {
-    final n = p.reqInt('boxCount', min: 2, max: kMaxPlanItems, label: 'Number of boxes');
+  List<int> _ascendingFit(
+    Params p,
+    int target,
+    int unit,
+    List<String> warnings,
+  ) {
+    final n = p.reqInt(
+      'boxCount',
+      min: 2,
+      max: kMaxPlanItems,
+      label: 'Number of boxes',
+    );
     final min = p.optInt('minMinor') ?? unit;
-    if (min < 1) throw const StrategyConfigException('Minimum must be positive.');
-    if (target < n * min) throw const StrategyConfigException('Target is too small for that many boxes.');
+    if (min < 1) {
+      throw const StrategyConfigException('Minimum must be positive.');
+    }
+    if (target < n * min) {
+      throw const StrategyConfigException(
+        'Target is too small for that many boxes.',
+      );
+    }
     final steps = n * (n - 1) ~/ 2;
     final inc = ((target - n * min) ~/ steps) ~/ unit * unit;
     final boxes = [for (var i = 0; i < n; i++) min + i * inc];
@@ -181,7 +236,11 @@ class NumberBoardStrategy implements SavingsStrategy {
       left -= unit;
     }
     boxes[n - 1] += left;
-    if (inc == 0) warnings.add('Target is close to the minimum, so boxes are nearly equal.');
+    if (inc == 0) {
+      warnings.add(
+        'Target is close to the minimum, so boxes are nearly equal.',
+      );
+    }
     return boxes;
   }
 }

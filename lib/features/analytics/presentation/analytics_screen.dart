@@ -7,12 +7,12 @@ class AnalyticsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Scaffold(
-        body: SafeArea(
-          child: EmptyState(
-            icon: Icons.insights_rounded,
-            title: 'Analytics',
-            message: 'Charts appear once you record savings. Coming in Phase 7.',
-          ),
-        ),
-      );
+    body: SafeArea(
+      child: EmptyState(
+        icon: Icons.insights_rounded,
+        title: 'Analytics',
+        message: 'Charts appear once you record savings. Coming in Phase 7.',
+      ),
+    ),
+  );
 }

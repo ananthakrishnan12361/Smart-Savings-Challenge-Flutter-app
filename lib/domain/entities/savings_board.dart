@@ -23,7 +23,15 @@ class SavingsBoard extends Equatable {
   final DateTime createdAt;
 
   @override
-  List<Object?> get props => [id, challengeId, title, target, algorithm, config, createdAt];
+  List<Object?> get props => [
+    id,
+    challengeId,
+    title,
+    target,
+    algorithm,
+    config,
+    createdAt,
+  ];
 }
 
 class BoardItem extends Equatable {
@@ -50,12 +58,26 @@ class BoardItem extends Equatable {
   bool get isCompleted => status == BoardItemStatus.completed;
 
   @override
-  List<Object?> get props => [id, boardId, amount, sequence, status, completedEntryId, completedAt, dueDate];
+  List<Object?> get props => [
+    id,
+    boardId,
+    amount,
+    sequence,
+    status,
+    completedEntryId,
+    completedAt,
+    dueDate,
+  ];
 }
 
 /// Board summary values shown above the grid.
 class BoardProgress extends Equatable {
-  const BoardProgress({required this.total, required this.completed, required this.totalBoxes, required this.completedBoxes});
+  const BoardProgress({
+    required this.total,
+    required this.completed,
+    required this.totalBoxes,
+    required this.completedBoxes,
+  });
   final Money total;
   final Money completed;
   final int totalBoxes;

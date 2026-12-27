@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:smart_savings_challenge/core/database/app_database.dart';
 import 'package:smart_savings_challenge/core/money/money.dart';
@@ -8,7 +9,10 @@ import 'package:smart_savings_challenge/domain/entities/challenge.dart';
 import 'package:smart_savings_challenge/domain/entities/enums.dart';
 import 'package:smart_savings_challenge/domain/entities/savings_board.dart';
 
-AppDatabase memoryDb() => AppDatabase(NativeDatabase.memory());
+AppDatabase memoryDb() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  return AppDatabase(NativeDatabase.memory());
+}
 
 class Fixture {
   Fixture() : db = memoryDb() {
@@ -25,17 +29,21 @@ class Fixture {
   int _n = 0;
   String _id() => 'id${_n++}';
 
-  Future<Challenge> newChallenge({int target = 100000, String title = 'Annual'}) =>
-      challenges.create(Challenge(
-        id: '',
-        title: title,
-        target: Money.major(target),
-        startDate: DateTime(2026, 1, 1),
-        strategyType: StrategyType.numberBoard,
-        frequency: Frequency.custom,
-        createdAt: now,
-        updatedAt: now,
-      ));
+  Future<Challenge> newChallenge({
+    int target = 100000,
+    String title = 'Annual',
+  }) => challenges.create(
+    Challenge(
+      id: '',
+      title: title,
+      target: Money.major(target),
+      startDate: DateTime(2026, 1, 1),
+      strategyType: StrategyType.numberBoard,
+      frequency: Frequency.custom,
+      createdAt: now,
+      updatedAt: now,
+    ),
+  );
 
   /// Board of boxes with the given major amounts; returns item ids by sequence.
   Future<List<BoardItem>> newBoard(Challenge c, List<int> amounts) async {
@@ -50,7 +58,12 @@ class Fixture {
     );
     final items = [
       for (var i = 0; i < amounts.length; i++)
-        BoardItem(id: 'item-${c.id}-$i', boardId: board.id, amount: Money.major(amounts[i]), sequence: i + 1),
+        BoardItem(
+          id: 'item-${c.id}-$i',
+          boardId: board.id,
+          amount: Money.major(amounts[i]),
+          sequence: i + 1,
+        ),
     ];
     await boards.createBoard(board, items);
     return items;
@@ -58,4 +71,3 @@ class Fixture {
 
   Future<void> close() => db.close();
 }
-

@@ -32,8 +32,7 @@ abstract final class SlotBuilder {
     final dates = <DateTime>{
       for (final i in plan.items)
         if (i.dueDate != null) dateOnly(i.dueDate!),
-    }.toList()
-      ..sort();
+    }.toList()..sort();
     return [for (final d in dates) Slot(d, d)];
   }
 
@@ -52,14 +51,18 @@ abstract final class SlotBuilder {
         var ws = weekStart(start);
         while (!ws.isAfter(end)) {
           final we = addDays(ws, 6);
-          out.add(Slot(ws.isBefore(start) ? start : ws, we.isAfter(end) ? end : we));
+          out.add(
+            Slot(ws.isBefore(start) ? start : ws, we.isAfter(end) ? end : we),
+          );
           ws = addDays(ws, 7);
         }
       case Frequency.monthly:
         var y = start.year, m = start.month;
         while (!DateTime(y, m, 1).isAfter(end)) {
           final ms = DateTime(y, m, 1), me = DateTime(y, m, daysInMonth(y, m));
-          out.add(Slot(ms.isBefore(start) ? start : ms, me.isAfter(end) ? end : me));
+          out.add(
+            Slot(ms.isBefore(start) ? start : ms, me.isAfter(end) ? end : me),
+          );
           m++;
           if (m > 12) {
             m = 1;

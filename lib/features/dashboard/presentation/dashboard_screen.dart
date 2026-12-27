@@ -11,6 +11,7 @@ import '../../../core/widgets/responsive_body.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/stat_chip.dart';
+import '../../transactions/presentation/add_savings_sheet.dart';
 import '../application/dashboard_providers.dart';
 import '../application/dashboard_summary.dart';
 
@@ -28,7 +29,15 @@ class DashboardScreen extends ConsumerWidget {
             message: 'Could not load your dashboard.',
             onRetry: () => ref.invalidate(dashboardSummaryProvider),
           ),
-          data: (s) => ResponsiveBody(child: _Content(s: s)),
+          data: (s) => s == null
+              ? EmptyState(
+                  icon: Icons.savings_rounded,
+                  title: 'Start your first challenge',
+                  message: 'Pick a strategy, set a target and watch your savings grow one confirmed step at a time.',
+                  actionLabel: 'Create challenge',
+                  onAction: () => context.push('/challenges/new'),
+                )
+              : ResponsiveBody(child: _Content(s: s)),
         ),
       ),
     );
@@ -42,7 +51,12 @@ class _Content extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxl),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.xxl,
+      ),
       children: [
         const _Greeting(),
         const SizedBox(height: AppSpacing.lg),
@@ -80,10 +94,20 @@ class _Content extends StatelessWidget {
         const SizedBox(height: AppSpacing.xl),
         const SectionHeader(title: 'Upcoming reminders'),
         const SizedBox(height: AppSpacing.sm),
+        if (s.reminders.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Text('Nothing due. Enjoy the calm.'),
+          ),
         ...s.reminders.map((r) => _ReminderTile(r: r)),
         const SizedBox(height: AppSpacing.xl),
         const SectionHeader(title: 'Recent savings'),
         const SizedBox(height: AppSpacing.sm),
+        if (s.recent.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Text('Your confirmed savings will appear here.'),
+          ),
         ...s.recent.map((t) => _TxTile(t: t)),
       ],
     );
@@ -109,8 +133,13 @@ class _Greeting extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(_hello, style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-              Text('Keep saving 💪', style: t.textTheme.headlineMedium),
+              Text(
+                _hello,
+                style: t.textTheme.bodyMedium?.copyWith(
+                  color: t.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              Text('Keep saving', style: t.textTheme.headlineMedium),
             ],
           ),
         ),
@@ -153,9 +182,17 @@ class _HeroCard extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('${s.percent.toStringAsFixed(1)}%',
-                    style: t.titleLarge?.copyWith(color: onHero, fontWeight: FontWeight.w800)),
-                Text('saved', style: t.bodySmall?.copyWith(color: Colors.white70)),
+                Text(
+                  '${s.percent.toStringAsFixed(1)}%',
+                  style: t.titleLarge?.copyWith(
+                    color: onHero,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  'saved',
+                  style: t.bodySmall?.copyWith(color: Colors.white70),
+                ),
               ],
             ),
           ),
@@ -164,10 +201,16 @@ class _HeroCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Total saved', style: t.bodySmall?.copyWith(color: Colors.white70)),
+                Text(
+                  'Total saved',
+                  style: t.bodySmall?.copyWith(color: Colors.white70),
+                ),
                 AnimatedMoneyText(
                   value: s.totalSaved,
-                  style: t.headlineSmall?.copyWith(color: onHero, fontWeight: FontWeight.w800),
+                  style: t.headlineSmall?.copyWith(
+                    color: onHero,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 _HeroLine(label: 'Target', value: s.totalTarget.format()),
@@ -191,10 +234,21 @@ class _HeroLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label, style: t.bodySmall?.copyWith(color: Colors.white70)),
-        Text(value, style: t.bodyMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: t.bodyMedium?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -205,17 +259,31 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = <(IconData, String, String)>[
-      (Icons.add_circle_rounded, 'Add\nsavings', '/board'),
-      (Icons.flag_circle_rounded, 'New\nchallenge', '/challenges'),
-      (Icons.grid_view_rounded, 'Savings\nboard', '/board'),
-      (Icons.insights_rounded, 'View\nanalytics', '/analytics'),
+    final items = <(IconData, String, VoidCallback)>[
+      (
+        Icons.add_circle_rounded,
+        'Add\nsavings',
+        () => showAddSavingsSheet(context),
+      ),
+      (
+        Icons.flag_circle_rounded,
+        'New\nchallenge',
+        () => context.push('/challenges/new'),
+      ),
+      (Icons.grid_view_rounded, 'Savings\nboard', () => context.go('/board')),
+      (
+        Icons.insights_rounded,
+        'View\nanalytics',
+        () => context.go('/analytics'),
+      ),
     ];
     return Row(
       children: [
         for (final (i, it) in items.indexed) ...[
           if (i > 0) const SizedBox(width: AppSpacing.md),
-          Expanded(child: _ActionTile(icon: it.$1, label: it.$2, onTap: () => context.go(it.$3))),
+          Expanded(
+            child: _ActionTile(icon: it.$1, label: it.$2, onTap: it.$3),
+          ),
         ],
       ],
     );
@@ -223,7 +291,11 @@ class _QuickActions extends StatelessWidget {
 }
 
 class _ActionTile extends StatelessWidget {
-  const _ActionTile({required this.icon, required this.label, required this.onTap});
+  const _ActionTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -236,14 +308,21 @@ class _ActionTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md, horizontal: 4),
+          padding: const EdgeInsets.symmetric(
+            vertical: AppSpacing.md,
+            horizontal: 4,
+          ),
           child: Column(
             children: [
               Icon(icon, size: 28, color: t.colorScheme.primary),
               const SizedBox(height: 6),
-              Text(label,
-                  textAlign: TextAlign.center,
-                  style: t.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600)),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: t.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ],
           ),
         ),
@@ -259,7 +338,9 @@ class _TodayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final p = s.todayTarget.minor == 0 ? 0.0 : (s.todayDone.minor / s.todayTarget.minor).clamp(0.0, 1.0);
+    final p = s.todayTarget.minor == 0
+        ? 0.0
+        : (s.todayDone.minor / s.todayTarget.minor).clamp(0.0, 1.0);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -268,10 +349,19 @@ class _TodayCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text("Today's goal", style: t.textTheme.titleMedium),
-                const Spacer(),
-                Text('${s.todayDone.format()} / ${s.todayTarget.format()}',
-                    style: t.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+                Expanded(
+                  child: Text("Today's goal", style: t.textTheme.titleMedium),
+                ),
+                Flexible(
+                  child: Text(
+                    '${s.todayDone.format()} / ${s.todayTarget.format()}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.md),
@@ -308,8 +398,10 @@ class _MissedBanner extends StatelessWidget {
           const Icon(Icons.schedule_rounded, color: AppColors.danger),
           const SizedBox(width: AppSpacing.md),
           Expanded(
-            child: Text('$count missed contributions. You can catch up anytime.',
-                style: Theme.of(context).textTheme.bodyMedium),
+            child: Text(
+              '$count missed contributions. You can catch up anytime.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
           ),
         ],
       ),
@@ -328,7 +420,12 @@ class _ReminderTile extends StatelessWidget {
       leading: const CircleAvatar(child: Icon(Icons.alarm_rounded)),
       title: Text(r.title),
       subtitle: Text(r.when),
-      trailing: Text(r.amount.format(), style: const TextStyle(fontWeight: FontWeight.w700)),
+      trailing: r.amount == null
+          ? null
+          : Text(
+              r.amount!.format(),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
     );
   }
 }
@@ -343,14 +440,25 @@ class _TxTile extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: CircleAvatar(
-        backgroundColor: (inv ? AppColors.gold : AppColors.success).withValues(alpha: 0.18),
-        child: Icon(inv ? Icons.trending_up_rounded : Icons.savings_rounded,
-            color: inv ? AppColors.warning : AppColors.success),
+        backgroundColor: (inv ? AppColors.gold : AppColors.success).withValues(
+          alpha: 0.18,
+        ),
+        child: Icon(
+          inv ? Icons.trending_up_rounded : Icons.savings_rounded,
+          color: inv ? AppColors.warning : AppColors.success,
+        ),
       ),
       title: Text(t.title),
-      subtitle: Text('${inv ? 'Investment' : 'Savings'} • ${DateFormat.MMMd().format(t.date)}'),
-      trailing: Text('+${t.amount.format()}',
-          style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.success)),
+      subtitle: Text(
+        '${inv ? 'Investment' : 'Savings'} • ${DateFormat.MMMd().format(t.date)}',
+      ),
+      trailing: Text(
+        '+${t.amount.format()}',
+        style: const TextStyle(
+          fontWeight: FontWeight.w700,
+          color: AppColors.success,
+        ),
+      ),
     );
   }
 }

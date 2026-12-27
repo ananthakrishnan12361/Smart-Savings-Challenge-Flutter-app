@@ -35,11 +35,17 @@ class EmptyState extends StatelessWidget {
               child: Icon(icon, size: 40, color: t.colorScheme.primary),
             ),
             const SizedBox(height: 20),
-            Text(title, style: t.textTheme.titleLarge, textAlign: TextAlign.center),
+            Text(
+              title,
+              style: t.textTheme.titleLarge,
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 8),
             Text(
               message,
-              style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant),
+              style: t.textTheme.bodyMedium?.copyWith(
+                color: t.colorScheme.onSurfaceVariant,
+              ),
               textAlign: TextAlign.center,
             ),
             if (actionLabel != null) ...[
@@ -60,7 +66,8 @@ class EmptyState extends StatelessWidget {
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key});
   @override
-  Widget build(BuildContext context) => const Center(child: CircularProgressIndicator());
+  Widget build(BuildContext context) =>
+      const Center(child: CircularProgressIndicator());
 }
 
 class ErrorView extends StatelessWidget {
@@ -70,10 +77,10 @@ class ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => EmptyState(
-        icon: Icons.error_outline_rounded,
-        title: 'Something went wrong',
-        message: message,
-        actionLabel: onRetry == null ? null : 'Try again',
-        onAction: onRetry,
-      );
+    icon: Icons.error_outline_rounded,
+    title: 'Something went wrong',
+    message: message,
+    actionLabel: onRetry == null ? null : 'Try again',
+    onAction: onRetry,
+  );
 }

@@ -3,17 +3,32 @@ import '../../core/utils/calendar.dart';
 import '../entities/enums.dart';
 import 'strategy.dart';
 
-StrategyPlan _plan(StrategyType type, StrategyRequest r, List<(DateTime, int)> dated, [List<String> warnings = const []]) {
-  if (dated.isEmpty) throw const StrategyConfigException('No contributions fall inside this date range.');
+StrategyPlan _plan(
+  StrategyType type,
+  StrategyRequest r,
+  List<(DateTime, int)> dated, [
+  List<String> warnings = const [],
+]) {
+  if (dated.isEmpty) {
+    throw const StrategyConfigException(
+      'No contributions fall inside this date range.',
+    );
+  }
   if (dated.length > kMaxPlanItems) {
-    throw const StrategyConfigException('Date range is too long for this schedule. Shorten it.');
+    throw const StrategyConfigException(
+      'Date range is too long for this schedule. Shorten it.',
+    );
   }
   return StrategyPlan(
     type: type,
     currency: r.currency,
     items: [
       for (var i = 0; i < dated.length; i++)
-        PlanItem(sequence: i + 1, amount: Money(dated[i].$2, r.currency), dueDate: dated[i].$1),
+        PlanItem(
+          sequence: i + 1,
+          amount: Money(dated[i].$2, r.currency),
+          dueDate: dated[i].$1,
+        ),
     ],
     warnings: warnings,
   );
@@ -32,8 +47,11 @@ class FixedDailyStrategy implements SavingsStrategy {
   @override
   StrategyPlan generate(StrategyRequest r) {
     requireDates(r);
-    final amount = Params(r.params).reqInt('amountMinor', min: 1, label: 'Daily amount');
-    return _plan(type, r, [for (final d in eachDay(r.startDate!, r.endDate!)) (d, amount)]);
+    final amount = Params(r.params)
+        .reqInt('amountMinor', min: 1, label: 'Daily amount');
+    return _plan(type, r, [
+      for (final d in eachDay(r.startDate!, r.endDate!)) (d, amount),
+    ]);
   }
 }
 
@@ -52,13 +70,24 @@ class ProgressiveDailyStrategy implements SavingsStrategy {
   StrategyPlan generate(StrategyRequest r) {
     final p = Params(r.params);
     final start = r.startDate;
-    if (start == null) throw const StrategyConfigException('Start date is required.');
-    final first = p.reqInt('startAmountMinor', min: 1, label: 'Starting amount');
+    if (start == null) {
+      throw const StrategyConfigException('Start date is required.');
+    }
+    final first = p.reqInt(
+      'startAmountMinor',
+      min: 1,
+      label: 'Starting amount',
+    );
     final inc = p.reqInt('incrementMinor', min: 0, label: 'Increment');
-    final days = p.optInt('durationDays') ??
+    final days =
+        p.optInt('durationDays') ??
         (r.endDate == null ? null : daysBetween(start, r.endDate!) + 1);
-    if (days == null || days < 1) throw const StrategyConfigException('Duration is required.');
-    if (days > kMaxPlanItems) throw const StrategyConfigException('Duration is too long.');
+    if (days == null || days < 1) {
+      throw const StrategyConfigException('Duration is required.');
+    }
+    if (days > kMaxPlanItems) {
+      throw const StrategyConfigException('Duration is too long.');
+    }
 
     final amounts = [for (var i = 0; i < days; i++) first + i * inc];
     final warnings = <String>[];
@@ -66,18 +95,23 @@ class ProgressiveDailyStrategy implements SavingsStrategy {
     if (target != null && target.minor > 0) {
       final sum = amounts.fold<int>(0, (a, b) => a + b);
       if (sum != target.minor) {
-        if (p.boolOr('adjustLastToTarget', false) && target.minor - (sum - amounts.last) > 0) {
+        if (p.boolOr('adjustLastToTarget', false) &&
+            target.minor - (sum - amounts.last) > 0) {
           amounts[amounts.length - 1] = target.minor - (sum - amounts.last);
           warnings.add('Final day adjusted to match the target.');
         } else {
           final diff = target.minor - sum;
-          warnings.add(diff > 0
-              ? 'Plan is short of the target by ${Money(diff, r.currency)}.'
-              : 'Plan exceeds the target by ${Money(-diff, r.currency)}.');
+          warnings.add(
+            diff > 0
+                ? 'Plan is short of the target by ${Money(diff, r.currency)}.'
+                : 'Plan exceeds the target by ${Money(-diff, r.currency)}.',
+          );
         }
       }
     }
-    return _plan(type, r, [for (var i = 0; i < days; i++) (addDays(start, i), amounts[i])], warnings);
+    return _plan(type, r, [
+      for (var i = 0; i < days; i++) (addDays(start, i), amounts[i]),
+    ], warnings);
   }
 }
 
@@ -96,7 +130,11 @@ class WeeklyStrategy implements SavingsStrategy {
     requireDates(r);
     final p = Params(r.params);
     final days = p.intList('weekdays', label: 'weekdays').toSet();
-    if (days.any((d) => d < 1 || d > 7)) throw const StrategyConfigException('Weekdays must be 1 (Mon) to 7 (Sun).');
+    if (days.any((d) => d < 1 || d > 7)) {
+      throw const StrategyConfigException(
+        'Weekdays must be 1 (Mon) to 7 (Sun).',
+      );
+    }
     final amount = p.reqInt('amountMinor', min: 1, label: 'Amount');
     return _plan(type, r, [
       for (final d in eachDay(r.startDate!, r.endDate!))
@@ -125,7 +163,11 @@ class MonthlyStrategy implements SavingsStrategy {
     final out = <(DateTime, int)>[];
     var y = r.startDate!.year, m = r.startDate!.month;
     while (true) {
-      final due = DateTime(y, m, dom < daysInMonth(y, m) ? dom : daysInMonth(y, m));
+      final due = DateTime(
+        y,
+        m,
+        dom < daysInMonth(y, m) ? dom : daysInMonth(y, m),
+      );
       if (due.isAfter(r.endDate!)) break;
       if (!due.isBefore(r.startDate!)) out.add((due, amount));
       m++;
@@ -153,13 +195,18 @@ class FiftyTwoWeekStrategy implements SavingsStrategy {
   StrategyPlan generate(StrategyRequest r) {
     final p = Params(r.params);
     final start = r.startDate;
-    if (start == null) throw const StrategyConfigException('Start date is required.');
+    if (start == null) {
+      throw const StrategyConfigException('Start date is required.');
+    }
     final base = p.reqInt('baseMinor', min: 1, label: 'Base amount');
     final weeks = p.optInt('weeks') ?? 52;
-    if (weeks < 1 || weeks > 520) throw const StrategyConfigException('Weeks must be between 1 and 520.');
+    if (weeks < 1 || weeks > 520) {
+      throw const StrategyConfigException('Weeks must be between 1 and 520.');
+    }
     final reverse = p.boolOr('reverse', false);
     return _plan(type, r, [
-      for (var w = 1; w <= weeks; w++) (addDays(start, 7 * (w - 1)), base * (reverse ? weeks - w + 1 : w)),
+      for (var w = 1; w <= weeks; w++)
+        (addDays(start, 7 * (w - 1)), base * (reverse ? weeks - w + 1 : w)),
     ]);
   }
 }
@@ -177,12 +224,14 @@ class CustomStrategy implements SavingsStrategy {
   @override
   String get displayName => 'Custom schedule';
   @override
-  String get description => 'Combine your own rules, for example ₹100 on weekdays and ₹500 on Sundays.';
+  String get description =>
+      'Combine your own rules, for example ₹100 on weekdays and ₹500 on Sundays.';
 
   @override
   StrategyPlan generate(StrategyRequest r) {
     requireDates(r);
-    final rules = Params(r.params).mapList('rules', label: 'the custom schedule');
+    final rules = Params(r.params)
+        .mapList('rules', label: 'the custom schedule');
     final out = <(DateTime, int)>[];
     for (final rule in rules) {
       final p = Params(rule);
@@ -198,18 +247,28 @@ class CustomStrategy implements SavingsStrategy {
           for (final d in eachDay(r.startDate!, r.endDate!)) {
             final dim = daysInMonth(d.year, d.month);
             // a "31st" rule falls on the last day of shorter months, once.
-            if (days.any((x) => (x > dim ? dim : x) == d.day)) out.add((d, amount));
+            if (days.any((x) => (x > dim ? dim : x) == d.day)) {
+              out.add((d, amount));
+            }
           }
         case 'everyNDays':
           final n = p.reqInt('n', min: 1, label: 'Interval');
-          for (var d = dateOnly(r.startDate!); !d.isAfter(r.endDate!); d = addDays(d, n)) {
+          for (
+            var d = dateOnly(r.startDate!);
+            !d.isAfter(r.endDate!);
+            d = addDays(d, n)
+          ) {
             out.add((d, amount));
           }
         case 'oneOff':
           final s = p.optString('date');
-          if (s == null) throw const StrategyConfigException('One-off rule needs a date.');
+          if (s == null) {
+            throw const StrategyConfigException('One-off rule needs a date.');
+          }
           final d = DateTime.parse(s);
-          if (!d.isBefore(dateOnly(r.startDate!)) && !d.isAfter(r.endDate!)) out.add((dateOnly(d), amount));
+          if (!d.isBefore(dateOnly(r.startDate!)) && !d.isAfter(r.endDate!)) {
+            out.add((dateOnly(d), amount));
+          }
         default:
           throw StrategyConfigException('Unknown rule "${rule['kind']}".');
       }

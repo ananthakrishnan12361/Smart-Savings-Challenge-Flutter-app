@@ -9,7 +9,11 @@ import 'overview_usecase.dart';
 /// What happened when a contribution was recorded. The UI uses it to show
 /// celebrations; nothing here is persisted twice.
 class RecordOutcome {
-  const RecordOutcome({required this.entries, required this.challengeCompleted, this.newStreakMilestone});
+  const RecordOutcome({
+    required this.entries,
+    required this.challengeCompleted,
+    this.newStreakMilestone,
+  });
   final List<LedgerEntry> entries;
   final bool challengeCompleted;
   final int? newStreakMilestone;
@@ -36,12 +40,18 @@ class SavingsService {
     required DateTime on,
     EntryKind kind = EntryKind.savings,
     String note = '',
-  }) =>
-      _record(challengeId, () async => [
-            await ledger.confirmContribution(
-              challengeId: challengeId, amount: amount, occurredOn: on, kind: kind, note: note,
-            ),
-          ]);
+  }) => _record(
+    challengeId,
+    () async => [
+      await ledger.confirmContribution(
+        challengeId: challengeId,
+        amount: amount,
+        occurredOn: on,
+        kind: kind,
+        note: note,
+      ),
+    ],
+  );
 
   Future<RecordOutcome> completeBoxes({
     required String challengeId,
@@ -49,27 +59,44 @@ class SavingsService {
     required DateTime on,
     EntryKind kind = EntryKind.savings,
     String note = '',
-  }) =>
-      _record(challengeId, () => ledger.completeBoxes(
-            challengeId: challengeId, boardItemIds: boxIds, occurredOn: on, kind: kind, note: note,
-          ));
+  }) => _record(
+    challengeId,
+    () => ledger.completeBoxes(
+      challengeId: challengeId,
+      boardItemIds: boxIds,
+      occurredOn: on,
+      kind: kind,
+      note: note,
+    ),
+  );
 
   Future<void> reverse(LedgerEntry e, {String note = ''}) async {
     await ledger.reverse(e.id, note: note);
     await _syncCompletion(e.challengeId);
   }
 
-  Future<void> correct(LedgerEntry e, Money newAmount, {String note = ''}) async {
+  Future<void> correct(
+    LedgerEntry e,
+    Money newAmount, {
+    String note = '',
+  }) async {
     await ledger.correct(e.id, newAmount: newAmount, note: note);
     await _syncCompletion(e.challengeId);
   }
 
-  Future<RecordOutcome> _record(String challengeId, Future<List<LedgerEntry>> Function() action) async {
-    final before = (await overviews.load(challengeId, _now()))?.streak.currentStreak ?? 0;
+  Future<RecordOutcome> _record(
+    String challengeId,
+    Future<List<LedgerEntry>> Function() action,
+  ) async {
+    final before =
+        (await overviews.load(challengeId, _now()))?.streak.currentStreak ?? 0;
     final entries = await action();
     final completed = await _syncCompletion(challengeId);
-    final after = (await overviews.load(challengeId, _now()))?.streak.currentStreak ?? 0;
-    final newlyReached = StreakEngine.reachedMilestones(after).where((m) => m > before).toList();
+    final after =
+        (await overviews.load(challengeId, _now()))?.streak.currentStreak ?? 0;
+    final newlyReached = StreakEngine.reachedMilestones(after)
+        .where((m) => m > before)
+        .toList();
     return RecordOutcome(
       entries: entries,
       challengeCompleted: completed,

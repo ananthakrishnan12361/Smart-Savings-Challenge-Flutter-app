@@ -15,12 +15,12 @@ class ChallengePlanner {
       Map<String, dynamic>.from((c.config['params'] as Map?) ?? const {});
 
   StrategyRequest requestFor(Challenge c) => StrategyRequest(
-        currency: c.currency,
-        params: paramsOf(c),
-        startDate: c.startDate,
-        endDate: c.endDate,
-        target: c.target,
-      );
+    currency: c.currency,
+    params: paramsOf(c),
+    startDate: c.startDate,
+    endDate: c.endDate,
+    target: c.target,
+  );
 
   /// Null if the stored params can no longer produce a plan.
   StrategyPlan? planFor(Challenge c) {
@@ -37,7 +37,9 @@ class ChallengePlanner {
   /// (by the challenge frequency) for boards.
   List<Slot> slotsFor(Challenge c, DateTime today, {StrategyPlan? plan}) {
     if (isBoard(c)) {
-      final end = c.endDate != null && c.endDate!.isBefore(today) ? c.endDate! : today;
+      final end = c.endDate != null && c.endDate!.isBefore(today)
+          ? c.endDate!
+          : today;
       return SlotBuilder.periods(c.frequency, c.startDate, end);
     }
     final p = plan ?? planFor(c);
@@ -45,7 +47,11 @@ class ChallengePlanner {
   }
 
   /// First due date on/after [today] without a contribution.
-  DateTime? nextDueDate(StrategyPlan? plan, DateTime today, Set<DateTime> doneDays) {
+  DateTime? nextDueDate(
+    StrategyPlan? plan,
+    DateTime today,
+    Set<DateTime> doneDays,
+  ) {
     if (plan == null || plan.isBoard) return null;
     for (final i in plan.items) {
       final d = dateOnly(i.dueDate!);

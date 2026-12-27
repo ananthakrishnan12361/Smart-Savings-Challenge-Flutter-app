@@ -6,9 +6,11 @@
 
 ## Resume point
 - **Last updated:** 2026-12-27
-- **Currently on:** Phase 4 done. Next: Phase 5 (transactions, streaks, MVP screens). Leftovers: 1.11, 1.12, 3.2, 3.5, 3.6.
-- **Checks at last update:** `flutter analyze` clean, 49 tests pass.
-- **Tooling gotchas (Windows Smart App Control):** run codegen with `dart run build_runner build --force-jit`; Windows tests use system `winsqlite3` (configured in pubspec `hooks`).
+- **Currently on:** Phase 5 done (83 tests). Next: Phase 6 (notifications), then 7 (analytics). Leftovers: 1.11, 1.12, 3.2, 3.5.
+- **Checks at last update:** `flutter analyze` clean, 83 tests pass.
+- **Tooling gotchas (Windows Smart App Control):** codegen with `dart run build_runner build --force-jit`; Windows tests use system `winsqlite3` (pubspec `hooks`); release web build needs `--no-tree-shake-icons`.
+- **Test gotchas:** widget tests must run DB work through `dbOp()` (same fake-async zone) and call `shutDown()`; never run DB work in `runAsync` while the app is mounted (deadlock). Do not pipe `flutter test` through `tail` for long runs.
+- **Known limit:** dashboard totals sum only challenges in the default currency.
 - **Blockers:** none.
 
 ## Decisions (fixed)
@@ -64,7 +66,7 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 | 3.3 | Repository interfaces (domain) and implementations (data) | [x] | Challenge, Ledger, Board, Settings done. Streak, Achievement, Notification, Entitlement repos arrive with their phases (tables exist) |
 | 3.4 | CRUD tests | [x] | 17 DB tests: CRUD, reversal/correction, duplicate-box prevention, cascade, FK, dedupe key, settings |
 | 3.5 | Optional encryption at rest (SQLCipher) behind a flag | [ ] | Via sqlite3 hook `source: sqlcipher`; decide with Phase 9 backup work |
-| 3.6 | Web assets `sqlite3.wasm` + `drift_worker.js` in `web/` so the DB runs in Chrome | [ ] | Needed when the app first reads the DB (Phase 5) |
+| 3.6 | Web assets `sqlite3.wasm` + `drift_worker.js` in `web/` so the DB runs in Chrome | [x] | `web/sqlite3.wasm` + `web/drift_worker.js` from drift-2.36.0 release (must match the drift version when upgrading) |
 | 3.7 | Riverpod providers for DB and repositories | [x] | `core/database/database_providers.dart` |
 
 ## Phase 4 — Savings Strategy Engine (pure Dart)
@@ -79,14 +81,14 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 ## Phase 5 — Transactions, streaks, MVP screens
 | # | Task | Status |
 |---|---|---|
-| 5.1 | Challenge create/edit/pause/resume/delete flow | [ ] |
-| 5.2 | Interactive savings board (confirm dialog, no duplicate completion, multi-select, custom amount) | [ ] |
-| 5.3 | Transaction recording, reversal and correction (ledger, nothing is edited in place) | [ ] |
-| 5.4 | Savings vs Investment categories (manual entries only, no claim of real transfers) | [ ] |
-| 5.5 | Streak engine (schedule-based) and separate weekly consistency | [ ] |
-| 5.6 | Missed-contribution calculation | [ ] |
-| 5.7 | Goal completion prediction | [ ] |
-| 5.8 | Tests | [ ] |
+| 5.1 | Challenge create/edit/pause/resume/delete flow | [x] | Create (live preview from the real engine), detail, pause/resume/cancel, edit, delete with explained keep-history vs delete-everything |
+| 5.2 | Interactive savings board (confirm dialog, no duplicate completion, multi-select, custom amount) | [x] | `features/savings_boards`: states pending/selected/completed/overdue, multi-select, review dialog, explicit confirm; duplicates blocked at DB level |
+| 5.3 | Transaction recording, reversal and correction (ledger, nothing is edited in place) | [x] | Ledger reverse/correct in History screen; offsetting entries, original kept |
+| 5.4 | Savings vs Investment categories (manual entries only, no claim of real transfers) | [x] | Savings/Investment per challenge and per entry; disclaimer shown; no real transfers claimed |
+| 5.5 | Streak engine (schedule-based) and separate weekly consistency | [x] | `domain/engines/streak_engine.dart`; weekly consistency reported separately |
+| 5.6 | Missed-contribution calculation | [x] | Missed slots from the same engine; shown on cards, detail and dashboard |
+| 5.7 | Goal completion prediction | [x] | `goal_prediction.dart`: schedule-based, falls back to pace; shows behind-schedule amount |
+| 5.8 | Tests | [x] | 83 tests: engines (streak, prediction, stats), services against a real DB, and 4 UI flows (empty states, create via form with live preview, board box confirm, dashboard totals) |
 
 ## Phase 6 — Notifications
 | # | Task | Status |
@@ -145,7 +147,7 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 | TRACKER.md | [x] created |
 | README.md | [ ] |
 | DEVELOPMENT_SETUP.md | [ ] |
-| ARCHITECTURE.md | [ ] |
+| ARCHITECTURE.md | [x] |
 | DATABASE_SCHEMA.md | [x] |
 | SAVINGS_STRATEGIES.md | [x] |
 | NOTIFICATION_LOGIC.md | [ ] |
@@ -160,3 +162,4 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 - 2026-12-26 — Phase 2: theme, money, widgets, router + shell, mock dashboard, tests.
 - 2026-12-26 — Phase 3: Drift schema v1, domain entities, 4 repositories, providers, 17 DB tests, schema snapshot, DATABASE_SCHEMA.md.
 - 2026-12-27 — Phase 4: strategy engine (7 strategies, registry), SAVINGS_STRATEGIES.md, 24 tests. Repaired TRACKER.md encoding.
+- 2026-12-27 — Phase 5: streak/prediction/stats engines, challenge+savings services, full MVP screens (create, list, detail, board, history, dashboard, settings), 83 tests, ARCHITECTURE.md.

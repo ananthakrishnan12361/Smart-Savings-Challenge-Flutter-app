@@ -9,10 +9,12 @@ int daysInMonth(int year, int month) => DateTime(year, month + 1, 0).day;
 
 bool isLeapYear(int y) => (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
 
-bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+bool sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
 
 /// Monday of the ISO week containing [d].
-DateTime weekStart(DateTime d) => addDays(dateOnly(d), -(d.weekday - DateTime.monday));
+DateTime weekStart(DateTime d) =>
+    addDays(dateOnly(d), -(d.weekday - DateTime.monday));
 
 /// Inclusive day iteration.
 Iterable<DateTime> eachDay(DateTime from, DateTime to) sync* {
@@ -24,5 +26,8 @@ Iterable<DateTime> eachDay(DateTime from, DateTime to) sync* {
   }
 }
 
-int daysBetween(DateTime from, DateTime to) =>
-    DateTime.utc(to.year, to.month, to.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+int daysBetween(DateTime from, DateTime to) => DateTime.utc(
+  to.year,
+  to.month,
+  to.day,
+).difference(DateTime.utc(from.year, from.month, from.day)).inDays;

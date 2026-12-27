@@ -40,7 +40,9 @@ class StatChip extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               label,
-              style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
+              style: t.textTheme.bodySmall?.copyWith(
+                color: t.colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),

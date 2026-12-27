@@ -19,7 +19,10 @@ void main() {
   });
 
   test('mixing currencies throws', () {
-    expect(() => Money.major(1) + Money.major(1, Currency.usd), throwsArgumentError);
+    expect(
+      () => Money.major(1) + Money.major(1, Currency.usd),
+      throwsArgumentError,
+    );
   });
 
   test('JPY has no decimals', () {

@@ -27,7 +27,11 @@ abstract interface class LedgerRepository {
   Future<LedgerEntry> reverse(String entryId, {String note = ''});
 
   /// Reverse + new contribution with the corrected amount, atomically.
-  Future<LedgerEntry> correct(String entryId, {required Money newAmount, String note = ''});
+  Future<LedgerEntry> correct(
+    String entryId, {
+    required Money newAmount,
+    String note = '',
+  });
 
   Stream<List<LedgerEntry>> watchForChallenge(String challengeId);
   Future<List<LedgerEntry>> forChallenge(String challengeId);
@@ -35,7 +39,11 @@ abstract interface class LedgerRepository {
   Stream<List<LedgerEntry>> watchRecent({int limit = 20});
 
   /// Entries (including reversals) in [from]..[to] inclusive, oldest first.
-  Future<List<LedgerEntry>> between(DateTime from, DateTime to, {String? challengeId});
+  Future<List<LedgerEntry>> between(
+    DateTime from,
+    DateTime to, {
+    String? challengeId,
+  });
 
   /// Entries that have not been reversed (net view for history screens).
   Future<Set<String>> reversedIds(String challengeId);

@@ -39,7 +39,8 @@ class ChallengeOverview {
   final List<LedgerEntry> entries;
 
   Money get remaining => challenge.target - saved;
-  double get percent => saved.percentOf(challenge.target).clamp(0, 100).toDouble();
+  double get percent =>
+      saved.percentOf(challenge.target).clamp(0, 100).toDouble();
   bool get isActive => challenge.status == ChallengeStatus.active;
 }
 
@@ -71,7 +72,10 @@ class OverviewUseCase {
   Future<ChallengeOverview> forChallenge(Challenge c, DateTime now) async {
     final today = dateOnly(now);
     final entries = await ledger.forChallenge(c.id);
-    final saved = Money(entries.fold<int>(0, (s, e) => s + e.amount.minor), c.currency);
+    final saved = Money(
+      entries.fold<int>(0, (s, e) => s + e.amount.minor),
+      c.currency,
+    );
     final plan = planner.planFor(c);
     final net = netByDay(entries);
     final doneDays = contributionDays(entries);
@@ -97,7 +101,9 @@ class OverviewUseCase {
       for (final i in plan.items) {
         final d = dateOnly(i.dueDate!);
         if (d == today) todayTarget += i.amount;
-        if (next == null && !d.isBefore(today) && !doneDays.contains(d)) next = i;
+        if (next == null && !d.isBefore(today) && !doneDays.contains(d)) {
+          next = i;
+        }
       }
     }
     return ChallengeOverview(

@@ -3,10 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/analytics/presentation/analytics_screen.dart';
+import '../features/challenges/presentation/challenge_detail_screen.dart';
 import '../features/challenges/presentation/challenges_screen.dart';
+import '../features/challenges/presentation/create_challenge_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/savings_boards/presentation/savings_board_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
+import '../features/transactions/presentation/history_screen.dart';
 import 'app_shell.dart';
 
 abstract final class AppRoutes {
@@ -18,8 +21,8 @@ abstract final class AppRoutes {
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
-  GoRoute tab(String path, Widget Function() builder) =>
-      GoRoute(path: path, builder: (_, _) => builder());
+  GoRoute tab(String path, Widget Function(GoRouterState) builder) =>
+      GoRoute(path: path, builder: (_, s) => builder(s));
 
   return GoRouter(
     initialLocation: AppRoutes.home,
@@ -27,12 +30,44 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(navigationShell: shell),
         branches: [
-          StatefulShellBranch(routes: [tab(AppRoutes.home, DashboardScreen.new)]),
-          StatefulShellBranch(routes: [tab(AppRoutes.challenges, ChallengesScreen.new)]),
-          StatefulShellBranch(routes: [tab(AppRoutes.board, SavingsBoardScreen.new)]),
-          StatefulShellBranch(routes: [tab(AppRoutes.analytics, AnalyticsScreen.new)]),
-          StatefulShellBranch(routes: [tab(AppRoutes.settings, SettingsScreen.new)]),
+          StatefulShellBranch(
+            routes: [tab(AppRoutes.home, (_) => const DashboardScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [
+              tab(AppRoutes.challenges, (_) => const ChallengesScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              tab(
+                AppRoutes.board,
+                (s) => SavingsBoardScreen(
+                  challengeId: s.uri.queryParameters['challenge'],
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [tab(AppRoutes.analytics, (_) => const AnalyticsScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [tab(AppRoutes.settings, (_) => const SettingsScreen())],
+          ),
         ],
+      ),
+      // Full-screen pages (no bottom navigation).
+      GoRoute(
+        path: '/challenges/new',
+        builder: (_, _) => const CreateChallengeScreen(),
+      ),
+      GoRoute(
+        path: '/challenge/:id',
+        builder: (_, s) => ChallengeDetailScreen(id: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/challenge/:id/history',
+        builder: (_, s) => HistoryScreen(challengeId: s.pathParameters['id']!),
       ),
     ],
   );

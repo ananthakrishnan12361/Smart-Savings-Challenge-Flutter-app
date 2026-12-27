@@ -34,6 +34,16 @@ class LedgerEntry extends Equatable {
   bool get isReversal => entryType == EntryType.reversal;
 
   @override
-  List<Object?> get props =>
-      [id, challengeId, amount, occurredOn, kind, entryType, strategyType, reversesId, note, createdAt];
+  List<Object?> get props => [
+    id,
+    challengeId,
+    amount,
+    occurredOn,
+    kind,
+    entryType,
+    strategyType,
+    reversesId,
+    note,
+    createdAt,
+  ];
 }

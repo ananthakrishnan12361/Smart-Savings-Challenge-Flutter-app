@@ -33,7 +33,12 @@ class ProgressRing extends StatelessWidget {
         width: size,
         height: size,
         child: CustomPaint(
-          painter: _RingPainter(v, strokeWidth, trackColor ?? Colors.white24, colors),
+          painter: _RingPainter(
+            v,
+            strokeWidth,
+            trackColor ?? Colors.white24,
+            colors,
+          ),
           child: Center(child: child),
         ),
       ),

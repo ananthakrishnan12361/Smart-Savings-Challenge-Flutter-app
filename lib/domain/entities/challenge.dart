@@ -57,28 +57,40 @@ class Challenge extends Equatable {
     String? notes,
     Map<String, dynamic>? config,
     DateTime? updatedAt,
-  }) =>
-      Challenge(
-        id: id,
-        title: title ?? this.title,
-        description: description ?? this.description,
-        target: target ?? this.target,
-        startDate: startDate ?? this.startDate,
-        endDate: endDate != null ? endDate() : this.endDate,
-        strategyType: strategyType ?? this.strategyType,
-        frequency: frequency ?? this.frequency,
-        category: category ?? this.category,
-        status: status ?? this.status,
-        notes: notes ?? this.notes,
-        config: config ?? this.config,
-        createdAt: createdAt,
-        updatedAt: updatedAt ?? this.updatedAt,
-        deletedAt: deletedAt,
-      );
+  }) => Challenge(
+    id: id,
+    title: title ?? this.title,
+    description: description ?? this.description,
+    target: target ?? this.target,
+    startDate: startDate ?? this.startDate,
+    endDate: endDate != null ? endDate() : this.endDate,
+    strategyType: strategyType ?? this.strategyType,
+    frequency: frequency ?? this.frequency,
+    category: category ?? this.category,
+    status: status ?? this.status,
+    notes: notes ?? this.notes,
+    config: config ?? this.config,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt,
+  );
 
   @override
   List<Object?> get props => [
-        id, title, description, target, startDate, endDate, strategyType, frequency,
-        category, status, notes, config, createdAt, updatedAt, deletedAt,
-      ];
+    id,
+    title,
+    description,
+    target,
+    startDate,
+    endDate,
+    strategyType,
+    frequency,
+    category,
+    status,
+    notes,
+    config,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
 }

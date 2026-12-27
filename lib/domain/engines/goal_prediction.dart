@@ -8,7 +8,11 @@ import '../strategies/strategy.dart';
 enum PredictionBasis { completed, schedule, pace, none }
 
 class GoalPrediction extends Equatable {
-  const GoalPrediction({required this.basis, this.estimatedDate, this.behindBy});
+  const GoalPrediction({
+    required this.basis,
+    this.estimatedDate,
+    this.behindBy,
+  });
   final PredictionBasis basis;
   final DateTime? estimatedDate;
 
@@ -37,7 +41,9 @@ class GoalPredictionEngine {
   }) {
     final t = dateOnly(today);
     final remaining = target.minor - saved.minor;
-    if (target.minor > 0 && remaining <= 0) return const GoalPrediction(basis: PredictionBasis.completed);
+    if (target.minor > 0 && remaining <= 0) {
+      return const GoalPrediction(basis: PredictionBasis.completed);
+    }
 
     if (scheduledPlan != null && !scheduledPlan.isBoard) {
       final planned = scheduledPlan.plannedUntil(t);
@@ -46,24 +52,51 @@ class GoalPredictionEngine {
       for (final i in scheduledPlan.items.where((i) => i.dueDate!.isAfter(t))) {
         cumulative += i.amount.minor;
         if (cumulative >= target.minor) {
-          return GoalPrediction(basis: PredictionBasis.schedule, estimatedDate: i.dueDate, behindBy: behind);
+          return GoalPrediction(
+            basis: PredictionBasis.schedule,
+            estimatedDate: i.dueDate,
+            behindBy: behind,
+          );
         }
       }
       // The remaining plan cannot reach the target: fall through to pace.
-      final fromPace = _pace(remaining, t, startDate, recentNetByDay, target.currency);
-      return GoalPrediction(basis: fromPace.basis, estimatedDate: fromPace.estimatedDate, behindBy: behind);
+      final fromPace = _pace(
+        remaining,
+        t,
+        startDate,
+        recentNetByDay,
+        target.currency,
+      );
+      return GoalPrediction(
+        basis: fromPace.basis,
+        estimatedDate: fromPace.estimatedDate,
+        behindBy: behind,
+      );
     }
     return _pace(remaining, t, startDate, recentNetByDay, target.currency);
   }
 
-  GoalPrediction _pace(int remaining, DateTime t, DateTime start, Iterable<(DateTime, int)> net, Currency c) {
+  GoalPrediction _pace(
+    int remaining,
+    DateTime t,
+    DateTime start,
+    Iterable<(DateTime, int)> net,
+    Currency c,
+  ) {
     final from = addDays(t, -(paceWindowDays - 1));
     final windowStart = start.isAfter(from) ? dateOnly(start) : from;
     final days = daysBetween(windowStart, t) + 1;
-    final sum = net.where((e) => !e.$1.isBefore(windowStart) && !e.$1.isAfter(t)).fold<int>(0, (a, e) => a + e.$2);
-    if (sum <= 0 || days <= 0) return const GoalPrediction(basis: PredictionBasis.none);
+    final sum = net
+        .where((e) => !e.$1.isBefore(windowStart) && !e.$1.isAfter(t))
+        .fold<int>(0, (a, e) => a + e.$2);
+    if (sum <= 0 || days <= 0) {
+      return const GoalPrediction(basis: PredictionBasis.none);
+    }
     final perDay = sum / days;
     final daysLeft = (remaining / perDay).ceil();
-    return GoalPrediction(basis: PredictionBasis.pace, estimatedDate: addDays(t, daysLeft));
+    return GoalPrediction(
+      basis: PredictionBasis.pace,
+      estimatedDate: addDays(t, daysLeft),
+    );
   }
 }

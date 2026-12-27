@@ -31,8 +31,8 @@ class StrategyPlan extends Equatable {
     required this.currency,
     required List<PlanItem> items,
     List<String> warnings = const [],
-  })  : items = List.unmodifiable(items),
-        warnings = List.unmodifiable(warnings);
+  }) : items = List.unmodifiable(items),
+       warnings = List.unmodifiable(warnings);
 
   final StrategyType type;
   final Currency currency;
@@ -97,8 +97,12 @@ class Params {
     final v = optInt(key);
     final name = label ?? key;
     if (v == null) throw StrategyConfigException('$name is required.');
-    if (min != null && v < min) throw StrategyConfigException('$name must be at least $min.');
-    if (max != null && v > max) throw StrategyConfigException('$name must be at most $max.');
+    if (min != null && v < min) {
+      throw StrategyConfigException('$name must be at least $min.');
+    }
+    if (max != null && v > max) {
+      throw StrategyConfigException('$name must be at most $max.');
+    }
     return v;
   }
 
@@ -107,13 +111,17 @@ class Params {
 
   List<int> intList(String key, {required String label}) {
     final v = _m[key];
-    if (v is! List || v.isEmpty) throw StrategyConfigException('Choose at least one value for $label.');
+    if (v is! List || v.isEmpty) {
+      throw StrategyConfigException('Choose at least one value for $label.');
+    }
     return [for (final e in v) (e as num).toInt()];
   }
 
   List<Map<String, dynamic>> mapList(String key, {required String label}) {
     final v = _m[key];
-    if (v is! List || v.isEmpty) throw StrategyConfigException('Add at least one rule for $label.');
+    if (v is! List || v.isEmpty) {
+      throw StrategyConfigException('Add at least one rule for $label.');
+    }
     return [for (final e in v) Map<String, dynamic>.from(e as Map)];
   }
 }
@@ -126,6 +134,8 @@ void requireDates(StrategyRequest r) {
     throw const StrategyConfigException('Start and end dates are required.');
   }
   if (r.endDate!.isBefore(r.startDate!)) {
-    throw const StrategyConfigException('End date must be on or after the start date.');
+    throw const StrategyConfigException(
+      'End date must be on or after the start date.',
+    );
   }
 }
