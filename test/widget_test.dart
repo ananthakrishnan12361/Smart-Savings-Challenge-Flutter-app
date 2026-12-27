@@ -135,6 +135,11 @@ void main() {
 
     await tester.tap(find.text('Profile'));
     await settle(tester, rounds: 6);
+    await tester.scrollUntilVisible(
+      find.text('Smart reminders'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Smart reminders'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Your data stays on this device'),
@@ -398,6 +403,8 @@ void main() {
         300,
         scrollable: find.byType(Scrollable).last,
       );
+      await tester.ensureVisible(find.text('Google Drive backup'));
+      await settle(tester, rounds: 2);
       await tester.tap(find.text('Google Drive backup'));
       await settle(tester, rounds: 6);
       expect(find.text('Not available in this build yet'), findsOneWidget);

@@ -8,7 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/providers/backup_providers.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/responsive_body.dart';
+import '../../../core/widgets/ui_kit.dart';
 import '../../../data/backup/backup_service.dart';
 import '../../../domain/backup/backup_crypto.dart';
 import 'backup_dialogs.dart';
@@ -145,17 +147,30 @@ class BackupScreen extends ConsumerWidget {
     final cloud = ref.watch(cloudAdapterProvider);
     Widget tile(
       IconData icon,
+      Color color,
       String title,
       String sub,
-      VoidCallback? onTap, {
-      Widget? trailing,
-    }) => Card(
-      child: ListTile(
-        leading: Icon(icon),
-        title: Text(title),
-        subtitle: Text(sub),
-        trailing: trailing ?? const Icon(Icons.chevron_right_rounded),
-        onTap: onTap,
+      VoidCallback? onTap,
+    ) => ListTile(
+      leading: IconBadge(icon: icon, color: color),
+      title: Text(title),
+      subtitle: Text(sub),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
+    );
+    Widget heading(String text, {Widget? trailing}) => Padding(
+      padding: const EdgeInsets.fromLTRB(4, AppSpacing.xl, 0, AppSpacing.sm),
+      child: Row(
+        children: [
+          Text(
+            text,
+            style: t.textTheme.titleSmall?.copyWith(
+              color: t.colorScheme.onSurfaceVariant,
+              letterSpacing: 0.3,
+            ),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 8), trailing],
+        ],
       ),
     );
     return Scaffold(
@@ -163,30 +178,61 @@ class BackupScreen extends ConsumerWidget {
       body: SafeArea(
         child: ResponsiveBody(
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.xxl,
+            ),
             children: [
-              Text(
-                'Your data lives only on this device. Back it up to a file you control, or move it to another phone.',
-                style: t.textTheme.bodyMedium,
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                decoration: BoxDecoration(
+                  gradient: AppColors.heroGradient,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.shield_rounded,
+                      color: Colors.white,
+                      size: 34,
+                    ),
+                    const SizedBox(width: AppSpacing.lg),
+                    Expanded(
+                      child: Text(
+                        'Your data lives only on this device. Back it up to a file you control, or move it to another phone.',
+                        style: t.textTheme.bodyMedium?.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              Text('Free', style: t.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              tile(
-                Icons.upload_file_rounded,
-                'Export backup',
-                'Save a file (optionally encrypted) wherever you like.',
-                () => _export(context, ref),
+              heading(
+                'Free',
+                trailing: const Pill('Always', color: AppColors.success),
               ),
-              tile(
-                Icons.download_rounded,
-                'Restore from file',
-                'Replaces the data on this device with a backup.',
-                () => _import(context, ref),
+              GroupedCard(
+                children: [
+                  tile(
+                    Icons.upload_file_rounded,
+                    AppColors.primary,
+                    'Export backup',
+                    'Save a file (optionally encrypted) wherever you like.',
+                    () => _export(context, ref),
+                  ),
+                  tile(
+                    Icons.download_rounded,
+                    AppColors.warning,
+                    'Restore from file',
+                    'Replaces the data on this device with a backup.',
+                    () => _import(context, ref),
+                  ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.lg),
-              Text('Phone to phone', style: t.textTheme.titleMedium),
-              const SizedBox(height: 8),
+              heading('Phone to phone'),
               if (kIsWeb)
                 const Card(
                   child: Padding(
@@ -196,41 +242,47 @@ class BackupScreen extends ConsumerWidget {
                     ),
                   ),
                 )
-              else ...[
-                tile(
-                  Icons.qr_code_2_rounded,
-                  'Send to another phone',
-                  'Shows a QR code. Both phones must be on the same Wi-Fi.',
-                  () => context.push('/backup/send'),
+              else
+                GroupedCard(
+                  children: [
+                    tile(
+                      Icons.qr_code_2_rounded,
+                      AppColors.accent,
+                      'Send to another phone',
+                      'Shows a QR code. Both phones must be on the same Wi-Fi.',
+                      () => context.push('/backup/send'),
+                    ),
+                    tile(
+                      Icons.qr_code_scanner_rounded,
+                      AppColors.success,
+                      'Receive from another phone',
+                      'Scan the QR code shown on the sending phone.',
+                      () => context.push('/backup/receive'),
+                    ),
+                  ],
                 ),
-                tile(
-                  Icons.qr_code_scanner_rounded,
-                  'Receive from another phone',
-                  'Scan the QR code shown on the sending phone.',
-                  () => context.push('/backup/receive'),
+              heading(
+                'Cloud backup',
+                trailing: const Pill(
+                  'Premium',
+                  icon: Icons.workspace_premium_rounded,
+                  color: AppColors.gold,
                 ),
-              ],
-              const SizedBox(height: AppSpacing.lg),
-              Row(
+              ),
+              GroupedCard(
                 children: [
-                  Text('Cloud backup', style: t.textTheme.titleMedium),
-                  const SizedBox(width: 8),
-                  const Chip(
-                    label: Text('Premium'),
-                    visualDensity: VisualDensity.compact,
+                  tile(
+                    Icons.cloud_upload_outlined,
+                    AppColors.primary,
+                    '${cloud.providerName} backup',
+                    premium
+                        ? (cloud.isConfigured
+                              ? 'Encrypted file in your own Drive. Only after you connect.'
+                              : 'Not set up in this build yet.')
+                        : 'Encrypted backup to your own Google Drive. Requires Premium.',
+                    () => context.push('/premium'),
                   ),
                 ],
-              ),
-              const SizedBox(height: 8),
-              tile(
-                Icons.cloud_upload_outlined,
-                '${cloud.providerName} backup',
-                premium
-                    ? (cloud.isConfigured
-                          ? 'Encrypted file in your own Drive. Only after you connect.'
-                          : 'Not set up in this build yet.')
-                    : 'Encrypted backup to your own Google Drive. Requires Premium.',
-                () => context.push('/premium'),
               ),
             ],
           ),

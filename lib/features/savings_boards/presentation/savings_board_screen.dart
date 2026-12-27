@@ -111,6 +111,7 @@ class _SavingsBoardScreenState extends ConsumerState<SavingsBoardScreen> {
                       busy: _busy,
                       onToggle: _toggle,
                       onConfirm: (items) => _confirm(sel, items),
+                      onClear: () => setState(_selected.clear),
                     ),
                   ),
                 ],
@@ -181,12 +182,14 @@ class _BoardView extends ConsumerWidget {
     required this.busy,
     required this.onToggle,
     required this.onConfirm,
+    required this.onClear,
   });
   final ChallengeOverview overview;
   final Set<String> selected;
   final bool busy;
   final ValueChanged<String> onToggle;
   final ValueChanged<List<BoardItem>> onConfirm;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -236,6 +239,7 @@ class _BoardView extends ConsumerWidget {
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
+            const _Legend(),
             Expanded(
               child: GridView.builder(
                 padding: const EdgeInsets.fromLTRB(
@@ -245,10 +249,10 @@ class _BoardView extends ConsumerWidget {
                   AppSpacing.lg,
                 ),
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 84,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 1.05,
+                  maxCrossAxisExtent: 76,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  childAspectRatio: 1.1,
                 ),
                 itemCount: items.length,
                 itemBuilder: (_, i) {
@@ -279,27 +283,49 @@ class _BoardView extends ConsumerWidget {
               child: selected.isEmpty
                   ? const SizedBox(width: double.infinity)
                   : Container(
-                      padding: const EdgeInsets.fromLTRB(
+                      margin: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.xs,
                         AppSpacing.lg,
                         AppSpacing.md,
-                        AppSpacing.lg,
-                        AppSpacing.lg,
                       ),
+                      padding: const EdgeInsets.all(AppSpacing.sm),
                       decoration: BoxDecoration(
                         color: Theme.of(context).colorScheme.surface,
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusLg,
+                        ),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.primary
+                              .withValues(alpha: 0.4),
+                        ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.08),
-                            blurRadius: 16,
+                            color: Colors.black.withValues(alpha: 0.18),
+                            blurRadius: 18,
+                            offset: const Offset(0, 6),
                           ),
                         ],
                       ),
-                      child: FilledButton.icon(
-                        onPressed: busy ? null : () => onConfirm(items),
-                        icon: const Icon(Icons.check_circle_rounded),
-                        label: Text(
-                          'Review ${selected.length} box${selected.length == 1 ? '' : 'es'} • ${selTotal.format()}',
-                        ),
+                      child: Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'Clear selection',
+                            onPressed: busy ? null : () => onClear(),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: busy ? null : () => onConfirm(items),
+                              icon: const Icon(Icons.check_circle_rounded),
+                              label: Text(
+                                'Review ${selected.length} box${selected.length == 1 ? '' : 'es'} • ${selTotal.format()}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
             ),
@@ -330,19 +356,20 @@ class _Summary extends StatelessWidget {
   Widget build(BuildContext context) {
     final pct = done.percentOf(target);
     final t = Theme.of(context).textTheme;
-    Widget cell(String label, String value) => Expanded(
+    Widget fact(String label, String value) => Expanded(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(label, style: t.labelSmall?.copyWith(color: Colors.white60)),
           Text(
             value,
-            style: t.titleSmall?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            style: t.titleSmall?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-          Text(label, style: t.labelSmall?.copyWith(color: Colors.white70)),
         ],
       ),
     );
@@ -353,7 +380,12 @@ class _Summary extends StatelessWidget {
         AppSpacing.lg,
         0,
       ),
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.lg,
+      ),
       decoration: BoxDecoration(
         gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
@@ -370,11 +402,21 @@ class _Summary extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              Text(
-                '${pct.toStringAsFixed(1)}%',
-                style: t.titleMedium?.copyWith(
-                  color: AppColors.accent,
-                  fontWeight: FontWeight.w800,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${pct.toStringAsFixed(1)}%',
+                  style: t.labelLarge?.copyWith(
+                    color: AppColors.accent,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               IconButton(
@@ -388,30 +430,82 @@ class _Summary extends StatelessWidget {
               ),
             ],
           ),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: pct / 100),
-            duration: const Duration(milliseconds: 800),
-            curve: Curves.easeOutCubic,
-            builder: (_, v, _) => ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: v,
-                minHeight: 8,
-                backgroundColor: Colors.white24,
-                color: AppColors.accent,
-              ),
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.md),
+            child: Column(
+              children: [
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: (pct / 100).clamp(0.0, 1.0)),
+                  duration: const Duration(milliseconds: 800),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, _) => ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: v,
+                      minHeight: 8,
+                      backgroundColor: Colors.white24,
+                      color: AppColors.accent,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    fact('Saved', done.format(compact: true)),
+                    fact('Target', target.format(compact: true)),
+                    fact('Remaining', (target - done).format(compact: true)),
+                    fact('Boxes', '$completed / ${completed + pending}'),
+                  ],
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              cell('Target', target.format(compact: true)),
-              cell('Saved', done.format(compact: true)),
-              cell('Remaining', (target - done).format(compact: true)),
-              cell('Done', '$completed'),
-              cell('Pending', '$pending'),
-            ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    Widget dot(Color c, String label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: c,
+            borderRadius: BorderRadius.circular(3),
           ),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: t.textTheme.labelSmall?.copyWith(
+            color: t.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        0,
+      ),
+      child: Wrap(
+        spacing: 14,
+        children: [
+          dot(AppColors.success, 'Saved'),
+          dot(t.colorScheme.primary, 'Selected'),
+          dot(AppColors.danger, 'Overdue'),
+          dot(t.colorScheme.outlineVariant, 'Pending'),
         ],
       ),
     );
@@ -434,19 +528,23 @@ class _BoxTile extends StatelessWidget {
     final t = Theme.of(context);
     final done = item.isCompleted;
     final Color bg, fg;
-    BorderSide border = BorderSide.none;
+    BorderSide border = BorderSide(
+      color: t.colorScheme.outlineVariant.withValues(alpha: 0.5),
+    );
     if (done) {
       bg = AppColors.success;
       fg = Colors.white;
+      border = BorderSide.none;
     } else if (selected) {
       bg = t.colorScheme.primary;
       fg = t.colorScheme.onPrimary;
+      border = BorderSide.none;
     } else if (overdue) {
       bg = AppColors.danger.withValues(alpha: 0.12);
       fg = AppColors.danger;
       border = const BorderSide(color: AppColors.danger, width: 1.2);
     } else {
-      bg = t.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5);
+      bg = t.colorScheme.surface;
       fg = t.colorScheme.onSurface;
     }
     return Semantics(
@@ -459,33 +557,41 @@ class _BoxTile extends StatelessWidget {
               ? 'overdue'
               : 'pending'}',
       button: true,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.fromBorderSide(border),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (done)
-                  const Icon(Icons.check_rounded, color: Colors.white, size: 18)
-                else if (selected)
-                  Icon(Icons.radio_button_checked_rounded, color: fg, size: 16),
-                Text(
-                  item.amount.format(compact: item.amount.minor >= 1000000),
-                  style: TextStyle(
-                    color: fg,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
+      child: AnimatedScale(
+        scale: selected ? 0.94 : 1,
+        duration: const Duration(milliseconds: 150),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.fromBorderSide(border),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: onTap,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (done)
+                    const Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 16,
+                    )
+                  else if (selected)
+                    Icon(Icons.check_circle_rounded, color: fg, size: 14),
+                  Text(
+                    item.amount.format(compact: item.amount.minor >= 1000000),
+                    style: TextStyle(
+                      color: fg,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
