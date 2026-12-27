@@ -224,8 +224,7 @@ class _BoardView extends ConsumerWidget {
           1 << 52,
         );
         final order =
-            ref.watch(boardFillOrderProvider).value ??
-            BoardFillOrder.smallestFirst;
+            ref.watch(boardFillOrderProvider).value ?? defaultBoardFillOrder;
         final pendingInOrder = items.where((i) => !i.isCompleted).toList()
           ..sort((a, b) {
             final d = order == BoardFillOrder.smallestFirst

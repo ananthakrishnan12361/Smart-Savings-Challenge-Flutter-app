@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_savings_challenge/core/money/currency.dart';
 import 'package:smart_savings_challenge/core/money/money.dart';
+import 'package:smart_savings_challenge/data/repositories/settings_repository_impl.dart';
 import 'package:smart_savings_challenge/domain/engines/goal_prediction.dart';
 import 'package:smart_savings_challenge/domain/entities/enums.dart';
 import 'package:smart_savings_challenge/domain/entities/failures.dart';
@@ -259,9 +260,22 @@ void main() {
       return f.boards.watchItems(b.id).first;
     }
 
+    Future<void> useSmallestFirst() async {
+      final settings = DriftSettingsRepository(f.db);
+      await settings.set(boardFillOrderKey, BoardFillOrder.smallestFirst.name);
+      savings = SavingsService(
+        ledger: f.ledger,
+        challenges: f.challenges,
+        overviews: overviews,
+        settings: settings,
+        clock: () => now,
+      );
+    }
+
     test(
       'free amount fills boxes in order and keeps leftover as credit',
       () async {
+        await useSmallestFirst();
         final c = await challenges.create(boardInput());
         final before = await items(c.id);
         final a = before[0].amount; // first box
@@ -285,6 +299,19 @@ void main() {
       },
     );
 
+    test('by default a big deposit fills the big boxes and keeps leftover progress', () async {
+      final c = await challenges.create(boardInput(target: 1000));
+      final amounts = [for (final i in await items(c.id)) i.amount.minor as int]
+        ..sort();
+      final out = await savings.confirm(
+        challengeId: c.id,
+        amount: Money(amounts.last + 1, Currency.inr),
+        on: now,
+      );
+      expect(out.fill!.filled.single.amount.minor, amounts.last);
+      expect(out.fill!.credit.minor, 1);
+    });
+
     test('biggest-first order fills the largest boxes first', () async {
       final c = await challenges.create(boardInput(target: 1000));
       final all = await items(c.id);
@@ -305,6 +332,7 @@ void main() {
     });
 
     test('amount below the first box shows credit but fills nothing', () async {
+      await useSmallestFirst();
       final c = await challenges.create(boardInput());
       final first = (await items(c.id))[0].amount;
       final out = await savings.confirm(

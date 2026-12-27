@@ -78,7 +78,7 @@ class SavingsService {
     final order = enumByName(
       BoardFillOrder.values,
       name ?? '',
-      BoardFillOrder.smallestFirst,
+      defaultBoardFillOrder,
     );
     return ledger.rebalanceBoard(challengeId, order: order);
   }

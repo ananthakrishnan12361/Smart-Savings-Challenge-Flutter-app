@@ -32,4 +32,8 @@ enum BoardFillOrder { smallestFirst, biggestFirst }
 
 const boardFillOrderKey = 'board_fill_order';
 
+/// Big deposits go to the big boxes first; the leftover that cannot fill the
+/// next box shows as partial progress on it.
+const defaultBoardFillOrder = BoardFillOrder.biggestFirst;
+
 enum BoardItemStatus { pending, completed }
