@@ -77,18 +77,21 @@ class _AppShellState extends ConsumerState<AppShell> {
     final shell = widget.navigationShell;
     return Scaffold(
       body: shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: (i) =>
-            shell.goBranch(i, initialLocation: i == shell.currentIndex),
-        destinations: [
-          for (final t in AppShell._tabs)
-            NavigationDestination(
-              icon: Icon(t.$1),
-              selectedIcon: Icon(t.$2),
-              label: t.$3,
-            ),
-        ],
+      bottomNavigationBar: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.15,
+        child: NavigationBar(
+          selectedIndex: shell.currentIndex,
+          onDestinationSelected: (i) =>
+              shell.goBranch(i, initialLocation: i == shell.currentIndex),
+          destinations: [
+            for (final t in AppShell._tabs)
+              NavigationDestination(
+                icon: Icon(t.$1),
+                selectedIcon: Icon(t.$2),
+                label: t.$3,
+              ),
+          ],
+        ),
       ),
     );
   }

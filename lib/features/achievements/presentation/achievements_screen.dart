@@ -6,6 +6,7 @@ import '../../../core/constants/app_spacing.dart';
 import '../../../core/providers/achievement_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/responsive_body.dart';
+import '../../../core/widgets/progress_ring.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../domain/entities/achievement.dart';
 
@@ -47,34 +48,94 @@ class AchievementsScreen extends ConsumerWidget {
                 if (a.unlocked != b.unlocked) return a.unlocked ? -1 : 1;
                 return b.fraction.compareTo(a.fraction);
               });
+            final unlocked = sorted.where((s) => s.unlocked).toList();
+            final locked = sorted.where((s) => !s.unlocked).toList();
+            final t = Theme.of(context);
+            Widget heading(String text) => Padding(
+              padding: const EdgeInsets.fromLTRB(
+                4,
+                AppSpacing.xl,
+                0,
+                AppSpacing.sm,
+              ),
+              child: Text(text, style: t.textTheme.titleMedium),
+            );
             return ResponsiveBody(
               child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                  AppSpacing.lg,
+                  AppSpacing.xxl,
+                ),
                 children: [
-                  Text(
-                    '$done of ${list.length} unlocked',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: done / list.length),
-                    duration: const Duration(milliseconds: 600),
-                    curve: Curves.easeOutCubic,
-                    builder: (_, v, _) => LinearProgressIndicator(
-                      value: v,
-                      minHeight: 8,
-                      borderRadius: BorderRadius.circular(8),
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    decoration: BoxDecoration(
+                      gradient: AppColors.heroGradient,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                    ),
+                    child: Row(
+                      children: [
+                        ProgressRing(
+                          percent: list.isEmpty ? 0 : done * 100 / list.length,
+                          size: 80,
+                          strokeWidth: 9,
+                          child: Text(
+                            '$done',
+                            style: t.textTheme.titleLarge?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.lg),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '$done of ${list.length} unlocked',
+                                style: t.textTheme.titleLarge?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                locked.isEmpty
+                                    ? 'You have them all!'
+                                    : '${locked.length} more to go. Keep saving.',
+                                style: t.textTheme.bodySmall?.copyWith(
+                                  color: Colors.white70,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-                  for (final s in sorted) ...[
-                    _BadgeTile(s: s),
-                    const SizedBox(height: 8),
+                  if (unlocked.isNotEmpty) ...[
+                    heading('Earned'),
+                    for (final s in unlocked) ...[
+                      _BadgeTile(s: s),
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
                   ],
-                  const SizedBox(height: 8),
+                  if (locked.isNotEmpty) ...[
+                    heading('In progress'),
+                    for (final s in locked) ...[
+                      _BadgeTile(s: s),
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
+                  ],
+                  const SizedBox(height: AppSpacing.sm),
                   Text(
                     'Badges are earned from what you record. Reversing an entry never takes a badge away.',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: t.textTheme.bodySmall?.copyWith(
+                      color: t.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),

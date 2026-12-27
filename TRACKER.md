@@ -6,12 +6,13 @@
 
 ## Resume point
 - **Last updated:** 2026-12-27
-- **Currently on:** Phases 1-10 done (external-account/device items noted in Phase 9). Next: Phase 11 (final testing, Android device run, Play prep) and remaining docs (README, DEVELOPMENT_SETUP, DEVELOPMENT_PROGRESS). Leftovers: 1.11, 1.12, 3.2, 3.5; real-device notification + transfer checks.
-- **Checks at last update:** `flutter analyze` clean, all tests pass.
-- **Tooling gotchas (Windows Smart App Control):** codegen with `dart run build_runner build --force-jit`; Windows tests use system `winsqlite3` (pubspec `hooks`); release web build needs `--no-tree-shake-icons`.
-- **Test gotchas:** widget tests must run DB work through `dbOp()` and call `shutDown()`; override `notificationGatewayProvider` and `fileGatewayProvider`; list items below the fold need `scrollUntilVisible`; use `BackupCrypto(iterations: 2000)` in tests.
-- **Ads:** disabled; premium state `unknown` also means no ads, so billing must answer before ads can ever be enabled.
-- **Known limits:** dashboard totals/analytics use only the default currency; backups are replace-all; remote `origin` = github.com/ananthakrishnan12361/Smart-Savings-Challenge-Flutter-app (push after each phase).
+- **Currently on:** Phases 1-11 done in code; UI redesign done for all main pages (R.12 create form polish open). Remaining work needs the user or accounts: physical-device run (11.4), Play Store listing/assets (11.5), Google Drive OAuth credentials, Play Console product for Premium (price shown: ₹49, set in `lib/core/constants/premium_pricing.dart`). Leftovers: 1.11, 1.12, 3.2, 3.5.
+- **Checks at last update:** `flutter analyze` clean, 182 tests pass (incl. UI smoke test at phone size, 1.4x text).
+- **Tooling gotchas (Windows Smart App Control):** codegen with `dart run build_runner build --force-jit`; Windows tests use system `winsqlite3` (pubspec `hooks`); release APK/web builds only work on GitHub Actions (local gen_snapshot/font-subset are blocked); debug APK works locally.
+- **Test gotchas:** widget tests must run DB work through `dbOp()` and call `shutDown()`; override `notificationGatewayProvider` and `fileGatewayProvider`; `scrollUntilVisible` stops once an item is built, so also call `ensureVisible` before tapping; use `BackupCrypto(iterations: 2000)` in tests.
+- **Demo/APK:** demo flavor seeds sample data (`lib/main_demo.dart`); GitHub Actions uploads artifact `apks` per push.
+- **Ads:** disabled; premium state `unknown` also means no ads.
+- **Known limits:** dashboard totals/analytics use only the default currency; backups are replace-all; remote `origin` = github.com/ananthakrishnan12361/Smart-Savings-Challenge-Flutter-app.
 - **Blockers:** none.
 
 ## Decisions (fixed)
@@ -134,27 +135,44 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 | 10.7 | Provider comparison in AD_MONETIZATION.md | [x] | AD_MONETIZATION.md incl. provider comparison and enable-later checklist |
 
 ## Phase 11 — Final testing and release
-| # | Task | Status |
-|---|---|---|
-| 11.1 | Offline and persistence tests | [ ] |
-| 11.2 | Edge cases (timezone, leap year, restart) | [ ] |
-| 11.3 | Responsive UI checks | [ ] |
-| 11.4 | Physical Android device run | [ ] |
-| 11.5 | Play Store prep (signing, privacy policy, data safety form) | [ ] |
+| # | Task | Status | Notes |
+|---|---|---|---|
+| 11.1 | Offline and persistence tests | [x] | `test/edge_cases_test.dart`: restart on a real file DB, no networking imports outside LAN transfer |
+| 11.2 | Edge cases (timezone, leap year, restart) | [x] | Feb 29 clamp, DST, week boundaries, money |
+| 11.3 | Responsive UI checks | [x] | `test/ui_smoke_test.dart`: every page with demo data at 360x640, text 1.0x and 1.4x, fails on any overflow |
+| 11.4 | Physical Android device run | [ ] | Needs the user: install demo APK from GitHub Actions artifact `apks` |
+| 11.5 | Play Store prep (signing, privacy policy, data safety form) | [~] | Docs and key.properties signing done; store listing/assets/account are manual (PLAY_STORE_PREP.md) |
+| 11.6 | Demo flavor with sample data + APK pipeline | [x] | `lib/main_demo.dart`, flavors prod/demo, `.github/workflows/build-apk.yml` (release APKs built on GitHub; local release build is blocked by Smart App Control) |
+
+## UI redesign (modern look)
+| # | Page | Status | Notes |
+|---|---|---|---|
+| R.1 | Dashboard | [x] | Whole-rupee hero, today progress + Add, stat strip, grouped lists |
+| R.2 | Challenges list | [x] | Ring cards, filter chips, next-due / streak / missed pills |
+| R.3 | Challenge detail | [x] | Hero with finish date, stat strip, sticky Add/Board bar |
+| R.4 | Savings board | [x] | Compact hero, legend, floating selection bar |
+| R.5 | Analytics | [x] | Range hero, stat strips, compact donut legend |
+| R.6 | Profile and settings | [x] | Header card, grouped sections |
+| R.7 | Backup and transfer | [x] | Grouped cards, Free/Premium pills |
+| R.8 | Transaction history | [x] | Hero + stat strip, entries grouped by month (was a fixed-ratio grid that overflowed on phones) |
+| R.9 | Premium | [x] | Hero with price from `PremiumPricing` (₹49, editable in one place) |
+| R.10 | Achievements, Notifications | [x] | Progress hero, Earned / In progress sections, icon badges |
+| R.11 | Empty/error states | [x] | Scrollable so large text never overflows |
+| R.12 | Create challenge form | [ ] | Verified overflow-free; visual polish still open |
 
 ## Documentation
 | File | Status |
 |---|---|
 | TRACKER.md | [x] created |
-| README.md | [ ] |
-| DEVELOPMENT_SETUP.md | [ ] |
+| README.md | [x] |
+| DEVELOPMENT_SETUP.md | [x] |
 | ARCHITECTURE.md | [x] |
 | DATABASE_SCHEMA.md | [x] |
 | SAVINGS_STRATEGIES.md | [x] |
 | NOTIFICATION_LOGIC.md | [x] |
 | PREMIUM_FEATURES.md | [x] |
 | AD_MONETIZATION.md | [x] |
-| DEVELOPMENT_PROGRESS.md | [ ] |
+| DEVELOPMENT_PROGRESS.md | [x] |
 
 ## Changelog
 - 2026-12-26 — Environment installed; project created; dependencies added; tracker created.
@@ -169,3 +187,5 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 - 2026-12-27 — Phase 8: achievement engine/service/badges page, unlock toast, confetti celebration.
 - 2026-12-27 — Phase 9: encrypted local backup/restore, LAN+QR phone transfer, entitlement + cloud adapter abstractions, Backup and Premium screens, PREMIUM_FEATURES.md.
 - 2026-12-27 — Phase 10: ads architecture (disabled): config, provider interface + stubs, eligibility, frequency, manager, banner slot, 27 tests, AD_MONETIZATION.md.
+- 2026-12-27 — Phase 11: demo flavor, edge-case tests, release docs, GitHub Actions APK build.
+- 2026-12-27 — UI redesign of all main pages; Premium shows ₹49; history page fixed for phones; UI smoke test (360x640, 1.4x text); empty states scroll; 182 tests.

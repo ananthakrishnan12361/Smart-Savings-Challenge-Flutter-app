@@ -7,6 +7,7 @@ import '../../../core/constants/app_spacing.dart';
 import '../../../core/providers/notification_providers.dart';
 import '../../../core/widgets/responsive_body.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../../core/widgets/ui_kit.dart';
 import '../../../domain/entities/notification.dart';
 
 class NotificationsScreen extends ConsumerWidget {
@@ -45,9 +46,15 @@ class NotificationsScreen extends ConsumerWidget {
                 )
               : ResponsiveBody(
                   child: ListView.separated(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.sm,
+                      AppSpacing.lg,
+                      AppSpacing.xxl,
+                    ),
                     itemCount: list.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(height: AppSpacing.sm),
                     itemBuilder: (_, i) => _LogTile(
                       log: list[i],
                       onTap: () => repo.markRead(list[i].id),
@@ -83,10 +90,11 @@ class _LogTile extends StatelessWidget {
     return Card(
       child: ListTile(
         onTap: onTap,
-        leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.14),
-          child: Icon(icon, color: color),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: 6,
         ),
+        leading: IconBadge(icon: icon, color: color),
         title: Text(
           log.title,
           style: TextStyle(

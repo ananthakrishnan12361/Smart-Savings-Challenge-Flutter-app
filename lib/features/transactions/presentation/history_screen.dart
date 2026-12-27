@@ -2,6 +2,7 @@ import '../../../ads/ads_config.dart';
 import '../../../ads/banner_ad_slot.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
@@ -13,7 +14,7 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/money_field.dart';
 import '../../../core/widgets/responsive_body.dart';
 import '../../../core/widgets/state_views.dart';
-import '../../../core/widgets/stat_chip.dart';
+import '../../../core/widgets/ui_kit.dart';
 import '../../../domain/entities/enums.dart';
 import '../../../domain/entities/failures.dart';
 import '../../../domain/entities/ledger_entry.dart';
@@ -69,71 +70,134 @@ class _Body extends ConsumerWidget {
         o.challenge.status == ChallengeStatus.active ||
         o.challenge.status == ChallengeStatus.completed;
 
+    // Group entries by month, newest first (entries are already newest first).
+    final groups = <String, List<LedgerEntry>>{};
+    for (final e in entries) {
+      groups
+          .putIfAbsent(DateFormat('MMMM yyyy').format(e.occurredOn), () => [])
+          .add(e);
+    }
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
-        0,
+        AppSpacing.sm,
         AppSpacing.lg,
         AppSpacing.xxl,
       ),
       children: [
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.9,
-          children: [
-            StatChip(
-              icon: Icons.savings_rounded,
-              value: s.total.format(),
-              label: 'Total',
-            ),
-            StatChip(
-              icon: Icons.check_circle_rounded,
-              value: '${s.completedCount}',
-              label: 'Completed contributions',
-              color: AppColors.success,
-            ),
-            StatChip(
-              icon: Icons.today_rounded,
-              value: '${s.today.format()} • ${s.thisWeek.format()}',
-              label: 'Today • this week',
-            ),
-            StatChip(
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          decoration: BoxDecoration(
+            gradient: AppColors.heroGradient,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Total recorded',
+                      style: t.textTheme.bodySmall?.copyWith(
+                        color: Colors.white70,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        s.total.format(),
+                        style: t.textTheme.headlineMedium?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '${s.completedCount}',
+                    style: t.textTheme.headlineSmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    'contributions',
+                    style: t.textTheme.labelSmall?.copyWith(
+                      color: Colors.white70,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        StatStrip(
+          items: [
+            StatStripItem(
               icon: Icons.calendar_month_rounded,
-              value: s.thisMonth.format(),
+              value: s.thisMonth.format(compact: true),
               label: 'This month',
               color: AppColors.warning,
             ),
-            StatChip(
+            StatStripItem(
               icon: Icons.show_chart_rounded,
-              value: s.averageDaily.format(),
-              label: 'Average per day',
+              value: s.averageDaily.format(compact: true),
+              label: 'Avg per day',
             ),
-            StatChip(
+            StatStripItem(
               icon: Icons.arrow_upward_rounded,
-              value: s.highest.format(),
-              label: 'Highest contribution',
+              value: s.highest.format(compact: true),
+              label: 'Highest',
               color: AppColors.success,
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'Today ${s.today.format()}  •  This week ${s.thisWeek.format()}',
+          style: t.textTheme.bodySmall?.copyWith(
+            color: t.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 4),
         Text(
           'Confirmed entries are what you told the app you saved. Reversals keep a clear audit trail.',
           style: t.textTheme.bodySmall?.copyWith(
             color: t.colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 12),
-        for (final e in entries)
-          _EntryTile(
-            entry: e,
-            isReversed: reversed.contains(e.id),
-            canEdit: canEdit,
+        for (final g in groups.entries) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              4,
+              AppSpacing.xl,
+              0,
+              AppSpacing.sm,
+            ),
+            child: Text(g.key, style: t.textTheme.titleMedium),
           ),
+          GroupedCard(
+            children: [
+              for (final e in g.value)
+                _EntryTile(
+                  entry: e,
+                  isReversed: reversed.contains(e.id),
+                  canEdit: canEdit,
+                ),
+            ],
+          ),
+        ],
         const BannerAdSlot(screen: AdScreen.history),
       ],
     );
@@ -166,47 +230,38 @@ class _EntryTile extends ConsumerWidget {
         : AppColors.success;
     final amountText =
         '${entry.amount.minor > 0 ? '+' : ''}${entry.amount.format()}';
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.14),
-          child: Icon(
-            isRev
-                ? Icons.undo_rounded
-                : entry.kind == EntryKind.investment
-                ? Icons.trending_up_rounded
-                : Icons.savings_rounded,
-            color: color,
-          ),
-        ),
-        title: Text(
-          amountText,
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            color: color,
-            decoration: isReversed ? TextDecoration.lineThrough : null,
-          ),
-        ),
-        subtitle: Text(
-          '$label • ${entry.kind == EntryKind.investment ? 'Investment' : 'Savings'} • ${formatDate(entry.occurredOn)}${entry.note.isEmpty ? '' : '\n${entry.note}'}',
-        ),
-        isThreeLine: entry.note.isNotEmpty,
-        trailing: (!canEdit || isRev || isReversed)
-            ? null
-            : PopupMenuButton<String>(
-                onSelected: (v) => v == 'reverse'
-                    ? _reverse(context, ref)
-                    : _correct(context, ref),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(
-                    value: 'correct',
-                    child: Text('Correct amount'),
-                  ),
-                  PopupMenuItem(value: 'reverse', child: Text('Reverse entry')),
-                ],
-              ),
+    return ListTile(
+      leading: IconBadge(
+        icon: isRev
+            ? Icons.undo_rounded
+            : entry.kind == EntryKind.investment
+            ? Icons.trending_up_rounded
+            : Icons.savings_rounded,
+        color: color,
       ),
+      title: Text(
+        amountText,
+        style: TextStyle(
+          fontWeight: FontWeight.w800,
+          color: color,
+          decoration: isReversed ? TextDecoration.lineThrough : null,
+        ),
+      ),
+      subtitle: Text(
+        '$label • ${entry.kind == EntryKind.investment ? 'Investment' : 'Savings'} • ${formatDate(entry.occurredOn)}${entry.note.isEmpty ? '' : '\n${entry.note}'}',
+      ),
+      isThreeLine: entry.note.isNotEmpty,
+      trailing: (!canEdit || isRev || isReversed)
+          ? null
+          : PopupMenuButton<String>(
+              onSelected: (v) => v == 'reverse'
+                  ? _reverse(context, ref)
+                  : _correct(context, ref),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'correct', child: Text('Correct amount')),
+                PopupMenuItem(value: 'reverse', child: Text('Reverse entry')),
+              ],
+            ),
     );
   }
 

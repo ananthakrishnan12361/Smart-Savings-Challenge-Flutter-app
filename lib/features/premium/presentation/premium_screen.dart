@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
+import '../../../core/constants/premium_pricing.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/ui_kit.dart';
 import '../../../core/providers/backup_providers.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/responsive_body.dart';
@@ -55,27 +58,86 @@ class PremiumScreen extends ConsumerWidget {
       body: SafeArea(
         child: ResponsiveBody(
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.xxl,
+            ),
             children: [
-              Text(
-                premium ? 'You have Lifetime Premium' : 'Lifetime Premium',
-                style: t.textTheme.headlineSmall,
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                decoration: BoxDecoration(
+                  gradient: AppColors.heroGradient,
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.workspace_premium_rounded,
+                      color: AppColors.gold,
+                      size: 36,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      premium
+                          ? 'You have Lifetime Premium'
+                          : 'Lifetime Premium',
+                      style: t.textTheme.headlineSmall?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (!premium) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            PremiumPricing.lifetimePrice,
+                            style: t.textTheme.displaySmall?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Text(
+                                PremiumPricing.lifetimeCaption,
+                                style: t.textTheme.bodyMedium?.copyWith(
+                                  color: Colors.white70,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.lg),
               Text(
                 'Everything that matters stays free: challenges, boards, streaks, reminders, analytics, and local backup and transfer. Premium adds convenience.',
-                style: t.textTheme.bodyMedium,
+                style: t.textTheme.bodyMedium?.copyWith(
+                  color: t.colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              for (final p in perks)
-                Card(
-                  child: ListTile(
-                    leading: Icon(p.$1, color: t.colorScheme.primary),
-                    title: Text(p.$2),
-                    subtitle: Text(p.$3),
-                  ),
-                ),
-              const SizedBox(height: AppSpacing.lg),
+              GroupedCard(
+                children: [
+                  for (final p in perks)
+                    ListTile(
+                      leading: IconBadge(icon: p.$1, color: AppColors.primary),
+                      title: Text(p.$2),
+                      subtitle: Text(p.$3),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xl),
               if (!premium)
                 FilledButton(
                   onPressed: store.isAvailable
@@ -83,19 +145,24 @@ class PremiumScreen extends ConsumerWidget {
                       : null,
                   child: Text(
                     store.isAvailable
-                        ? 'Get Lifetime Premium'
+                        ? 'Get Lifetime Premium • ${PremiumPricing.lifetimePrice}'
                         : 'Not available in this build yet',
                   ),
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
                 onPressed: () => run(service.restore),
                 child: const Text('Restore purchases'),
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.lg),
               Text(
-                'Purchases are handled by Google Play and tied to your store account. Premium status is never read from a backup file.',
-                style: t.textTheme.bodySmall,
+                'Purchases are handled by Google Play and tied to your store account. The final price is confirmed by Google Play at checkout. Premium status is never read from a backup file.',
+                style: t.textTheme.bodySmall?.copyWith(
+                  color: t.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),

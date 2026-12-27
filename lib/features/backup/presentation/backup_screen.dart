@@ -162,11 +162,15 @@ class BackupScreen extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(4, AppSpacing.xl, 0, AppSpacing.sm),
       child: Row(
         children: [
-          Text(
-            text,
-            style: t.textTheme.titleSmall?.copyWith(
-              color: t.colorScheme.onSurfaceVariant,
-              letterSpacing: 0.3,
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: t.textTheme.titleSmall?.copyWith(
+                color: t.colorScheme.onSurfaceVariant,
+                letterSpacing: 0.3,
+              ),
             ),
           ),
           if (trailing != null) ...[const SizedBox(width: 8), trailing],

@@ -301,18 +301,18 @@ class DonutChart extends StatelessWidget {
     return Row(
       children: [
         SizedBox(
-          width: 140,
-          height: 140,
+          width: 110,
+          height: 110,
           child: PieChart(
             PieChartData(
-              centerSpaceRadius: 36,
+              centerSpaceRadius: 30,
               sectionsSpace: 2,
               sections: [
                 for (final s in slices)
                   PieChartSectionData(
                     value: s.$2.toDouble(),
                     color: s.$3,
-                    radius: 24,
+                    radius: 20,
                     showTitle: false,
                   ),
               ],
@@ -328,29 +328,43 @@ class DonutChart extends StatelessWidget {
             children: [
               for (final s in slices)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  padding: const EdgeInsets.symmetric(vertical: 5),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: s.$3,
-                          shape: BoxShape.circle,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 5),
+                        child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: s.$3,
+                            shape: BoxShape.circle,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Text(
-                          s.$1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.textTheme.bodyMedium,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              s.$1,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.textTheme.bodyMedium,
+                            ),
+                            Text(
+                              '${(s.$2 * 100 / total).toStringAsFixed(0)}% • '
+                              '${Money(s.$2, currency).format(compact: true)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: t.textTheme.bodySmall?.copyWith(
+                                color: t.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      Text(
-                        '${(s.$2 * 100 / total).toStringAsFixed(0)}% • '
-                        '${Money(s.$2, currency).format(compact: true)}',
-                        style: t.textTheme.bodySmall,
                       ),
                     ],
                   ),
