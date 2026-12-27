@@ -1,3 +1,6 @@
+import '../../../ads/ads_config.dart';
+import '../../../ads/banner_ad_slot.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -131,6 +134,7 @@ class _Body extends ConsumerWidget {
             isReversed: reversed.contains(e.id),
             canEdit: canEdit,
           ),
+        const BannerAdSlot(screen: AdScreen.history),
       ],
     );
   }

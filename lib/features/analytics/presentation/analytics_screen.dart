@@ -1,3 +1,6 @@
+import '../../../ads/banner_ad_slot.dart';
+import '../../../ads/ads_config.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -272,6 +275,7 @@ class _Content extends ConsumerWidget {
           'Figures reflect what you recorded manually. Reversed entries are netted out.',
           style: t.textTheme.bodySmall,
         ),
+        const BannerAdSlot(screen: AdScreen.analytics),
       ],
     );
   }

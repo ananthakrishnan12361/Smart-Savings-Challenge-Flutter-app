@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/providers/achievement_providers.dart';
+import '../core/providers/ad_providers.dart';
 import '../core/providers/notification_providers.dart';
 
 /// Scaffold with the bottom navigation bar shared by the five main tabs.
@@ -31,7 +32,11 @@ class _AppShellState extends ConsumerState<AppShell> {
     super.initState();
     // A new day may have started while the app was in the background.
     _lifecycle = AppLifecycleListener(
-      onResume: () => ref.read(notificationServiceProvider).reconcile(),
+      onResume: () {
+        ref.read(notificationServiceProvider).reconcile();
+        // Disabled today: returns immediately without touching any SDK.
+        ref.read(adManagerProvider).maybeShowAppOpen();
+      },
     );
   }
 

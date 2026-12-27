@@ -6,10 +6,11 @@
 
 ## Resume point
 - **Last updated:** 2026-12-27
-- **Currently on:** Phase 9 done except items needing external accounts/devices (Drive OAuth, Play product, two-phone transfer test). Next: Phase 10 (ads architecture, disabled), then 11. Leftovers: 1.11, 1.12, 3.2, 3.5; real-device notification check.
+- **Currently on:** Phases 1-10 done (external-account/device items noted in Phase 9). Next: Phase 11 (final testing, Android device run, Play prep) and remaining docs (README, DEVELOPMENT_SETUP, DEVELOPMENT_PROGRESS). Leftovers: 1.11, 1.12, 3.2, 3.5; real-device notification + transfer checks.
 - **Checks at last update:** `flutter analyze` clean, all tests pass.
 - **Tooling gotchas (Windows Smart App Control):** codegen with `dart run build_runner build --force-jit`; Windows tests use system `winsqlite3` (pubspec `hooks`); release web build needs `--no-tree-shake-icons`.
-- **Test gotchas:** widget tests must run DB work through `dbOp()` and call `shutDown()`; override `notificationGatewayProvider` and `fileGatewayProvider`; list items below the fold need `scrollUntilVisible`; avoid real 200k-iteration PBKDF2 in widget tests (use `BackupCrypto(iterations: 2000)`).
+- **Test gotchas:** widget tests must run DB work through `dbOp()` and call `shutDown()`; override `notificationGatewayProvider` and `fileGatewayProvider`; list items below the fold need `scrollUntilVisible`; use `BackupCrypto(iterations: 2000)` in tests.
+- **Ads:** disabled; premium state `unknown` also means no ads, so billing must answer before ads can ever be enabled.
 - **Known limits:** dashboard totals/analytics use only the default currency; backups are replace-all; remote `origin` = github.com/ananthakrishnan12361/Smart-Savings-Challenge-Flutter-app (push after each phase).
 - **Blockers:** none.
 
@@ -124,13 +125,13 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 ## Phase 10 — Ads (architecture only, disabled)
 | # | Task | Status |
 |---|---|---|
-| 10.1 | `AdsConfig` (all flags false), `AdProvider` interface, `NoopAdProvider` | [ ] |
-| 10.2 | `AdEligibilityService`, `AdFrequencyController`, `AdManager` | [ ] |
-| 10.3 | Banner container widget; placement rules (never on the board or confirm screens) | [ ] |
-| 10.4 | App-open eligibility and frequency cap | [ ] |
-| 10.5 | AdMob provider stub (not initialised), alternative provider stub | [ ] |
-| 10.6 | Unit tests (premium never sees ads, disabled never initialises, caps, failures) | [ ] |
-| 10.7 | Provider comparison in AD_MONETIZATION.md | [ ] |
+| 10.1 | `AdsConfig` (all flags false), `AdProvider` interface, `NoopAdProvider` | [x] | `lib/ads/ads_config.dart` (all flags false), `AdProvider`, `NoopAdProvider`; no ad SDK dependency in pubspec |
+| 10.2 | `AdEligibilityService`, `AdFrequencyController`, `AdManager` | [x] | `AdEligibilityService`, `AdFrequencyController` (+ persisted `AdState`), `AdManager` (lazy init, failures swallowed) |
+| 10.3 | Banner container widget; placement rules (never on the board or confirm screens) | [x] | `BannerAdSlot` (zero size unless eligible) on dashboard, analytics, history; `AdPolicy` blocks board/confirm/entry/premium screens |
+| 10.4 | App-open eligibility and frequency cap | [x] | App-open hook on resume: 4h interval, 3/day, 3-day grace, backoff |
+| 10.5 | AdMob provider stub (not initialised), alternative provider stub | [x] | `AdMobAdProvider` and `AlternativeAdProvider` stubs: no SDK, never initialise, no keys |
+| 10.6 | Unit tests (premium never sees ads, disabled never initialises, caps, failures) | [x] | 27 tests: disabled never initialises, premium/unknown never sees ads, consent, blocked screens, caps, failures |
+| 10.7 | Provider comparison in AD_MONETIZATION.md | [x] | AD_MONETIZATION.md incl. provider comparison and enable-later checklist |
 
 ## Phase 11 — Final testing and release
 | # | Task | Status |
@@ -152,7 +153,7 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 | SAVINGS_STRATEGIES.md | [x] |
 | NOTIFICATION_LOGIC.md | [x] |
 | PREMIUM_FEATURES.md | [x] |
-| AD_MONETIZATION.md | [ ] |
+| AD_MONETIZATION.md | [x] |
 | DEVELOPMENT_PROGRESS.md | [ ] |
 
 ## Changelog
@@ -167,3 +168,4 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 - 2026-12-27 — Phase 7: analytics engine, charts, filters, analytics screen, NOTIFICATION_LOGIC.md; 111 tests.
 - 2026-12-27 — Phase 8: achievement engine/service/badges page, unlock toast, confetti celebration.
 - 2026-12-27 — Phase 9: encrypted local backup/restore, LAN+QR phone transfer, entitlement + cloud adapter abstractions, Backup and Premium screens, PREMIUM_FEATURES.md.
+- 2026-12-27 — Phase 10: ads architecture (disabled): config, provider interface + stubs, eligibility, frequency, manager, banner slot, 27 tests, AD_MONETIZATION.md.

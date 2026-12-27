@@ -12,6 +12,8 @@ import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/stat_chip.dart';
 import '../../../core/providers/notification_providers.dart';
+import '../../../ads/ads_config.dart';
+import '../../../ads/banner_ad_slot.dart';
 import '../../transactions/presentation/add_savings_sheet.dart';
 import '../application/dashboard_providers.dart';
 import '../application/dashboard_summary.dart';
@@ -110,6 +112,7 @@ class _Content extends StatelessWidget {
             child: Text('Your confirmed savings will appear here.'),
           ),
         ...s.recent.map((t) => _TxTile(t: t)),
+        const BannerAdSlot(screen: AdScreen.dashboard),
       ],
     );
   }
