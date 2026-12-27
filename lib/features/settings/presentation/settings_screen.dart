@@ -147,7 +147,7 @@ class SettingsScreen extends ConsumerWidget {
                         ],
                         selected: {
                           ref.watch(boardFillOrderProvider).value ??
-                              BoardFillOrder.smallestFirst,
+                              defaultBoardFillOrder,
                         },
                         onSelectionChanged: (s) async {
                           await ref

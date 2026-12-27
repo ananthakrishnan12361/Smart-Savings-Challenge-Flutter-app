@@ -111,10 +111,7 @@ final boardFillOrderProvider = StreamProvider<BoardFillOrder>(
       .watch(settingsRepositoryProvider)
       .watch<String>(boardFillOrderKey)
       .map(
-        (v) => enumByName(
-          BoardFillOrder.values,
-          v ?? '',
-          BoardFillOrder.smallestFirst,
-        ),
+        (v) =>
+            enumByName(BoardFillOrder.values, v ?? '', defaultBoardFillOrder),
       ),
 );

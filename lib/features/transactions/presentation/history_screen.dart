@@ -10,8 +10,8 @@ import '../../../core/money/money.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/amount_dialog.dart';
 import '../../../core/widgets/dialogs.dart';
-import '../../../core/widgets/money_field.dart';
 import '../../../core/widgets/responsive_body.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/ui_kit.dart';
@@ -297,51 +297,18 @@ class _EntryTile extends ConsumerWidget {
   }
 
   Future<void> _correct(BuildContext context, WidgetRef ref) async {
-    final ctrl = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Correct amount'),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Currently ${entry.amount.format()}. We will reverse it and record the corrected amount on the same date.',
-              ),
-              const SizedBox(height: 12),
-              MoneyField(
-                controller: ctrl,
-                currency: entry.amount.currency,
-                label: 'Correct amount',
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
-            onPressed: () {
-              if (formKey.currentState!.validate()) Navigator.pop(ctx, true);
-            },
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+    final amount = await showAmountDialog(
+      context,
+      title: 'Correct amount',
+      message:
+          'Currently ${entry.amount.format()}. We will reverse it and record the corrected amount on the same date.',
+      currency: entry.amount.currency,
+      label: 'Correct amount',
+      confirmLabel: 'Save',
     );
-    final text = ctrl.text;
-    ctrl.dispose();
-    if (ok != true) return;
+    if (amount == null) return;
     try {
-      await ref
-          .read(savingsServiceProvider)
-          .correct(entry, parseMoney(text, entry.amount.currency)!);
+      await ref.read(savingsServiceProvider).correct(entry, amount);
       if (context.mounted) showMessage(context, 'Amount corrected');
     } on DomainFailure catch (e) {
       if (context.mounted) showMessage(context, e.message, error: true);
