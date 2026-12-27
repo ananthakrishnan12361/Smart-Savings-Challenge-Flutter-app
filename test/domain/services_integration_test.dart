@@ -252,4 +252,114 @@ void main() {
     expect(o.prediction.basis, PredictionBasis.schedule);
     expect(o.prediction.estimatedDate, DateTime(2026, 3, 31));
   });
+
+  group('board credit, cap and withdrawals', () {
+    Future<List<dynamic>> items(String challengeId) async {
+      final b = (await f.boards.boardForChallenge(challengeId))!;
+      return f.boards.watchItems(b.id).first;
+    }
+
+    test(
+      'free amount fills boxes in order and keeps leftover as credit',
+      () async {
+        final c = await challenges.create(boardInput());
+        final before = await items(c.id);
+        final a = before[0].amount; // first box
+        final b = before[1].amount;
+        final extra = Money(1, Currency.inr);
+        final out = await savings.confirm(
+          challengeId: c.id,
+          amount: a + b + extra,
+          on: now,
+        );
+        expect(out.fill!.filled.length, 2);
+        expect(out.fill!.credit, extra);
+        expect(out.fill!.next, isNotNull);
+        final after = await items(c.id);
+        expect(after[0].isCompleted && after[1].isCompleted, isTrue);
+        expect(after[2].isCompleted, isFalse);
+        // Reversing the entry reopens the boxes again.
+        await savings.reverse(out.entries.single);
+        final reopened = await items(c.id);
+        expect(reopened.where((i) => i.isCompleted), isEmpty);
+      },
+    );
+
+    test('amount below the first box shows credit but fills nothing', () async {
+      final c = await challenges.create(boardInput());
+      final first = (await items(c.id))[0].amount;
+      final out = await savings.confirm(
+        challengeId: c.id,
+        amount: Money(first.minor - 1, Currency.inr),
+        on: now,
+      );
+      expect(out.fill!.filled, isEmpty);
+      expect(out.fill!.credit.minor, first.minor - 1);
+      expect(out.fill!.next!.amount, first);
+    });
+
+    test('cannot add more than the pending amount', () async {
+      final c = await challenges.create(boardInput(target: 1000));
+      expect(
+        () => savings.confirm(
+          challengeId: c.id,
+          amount: Money.major(1001),
+          on: now,
+        ),
+        throwsA(isA<InvalidEntryFailure>()),
+      );
+      await savings.confirm(
+        challengeId: c.id,
+        amount: Money.major(1000),
+        on: now,
+      );
+      expect(
+        () =>
+            savings.confirm(challengeId: c.id, amount: Money.major(1), on: now),
+        throwsA(isA<InvalidEntryFailure>()),
+      );
+    });
+
+    test(
+      'withdrawal reopens boxes and reactivates a completed challenge',
+      () async {
+        final c = await challenges.create(boardInput(target: 1000));
+        await savings.confirm(
+          challengeId: c.id,
+          amount: Money.major(1000),
+          on: now,
+        );
+        expect(
+          (await f.challenges.getById(c.id))!.status,
+          ChallengeStatus.completed,
+        );
+        await savings.withdraw(
+          challengeId: c.id,
+          amount: Money.major(1000),
+          on: now,
+        );
+        expect(await f.challenges.savedAmount(c.id), Money.zero(Currency.inr));
+        expect(
+          (await f.challenges.getById(c.id))!.status,
+          ChallengeStatus.active,
+        );
+        expect((await items(c.id)).where((i) => i.isCompleted), isEmpty);
+        // Starting again works.
+        final out = await savings.confirm(
+          challengeId: c.id,
+          amount: Money.major(100),
+          on: now,
+        );
+        expect(out.fill, isNotNull);
+        expect(
+          () => savings.withdraw(
+            challengeId: c.id,
+            amount: Money.major(5000),
+            on: now,
+          ),
+          throwsA(isA<InvalidEntryFailure>()),
+        );
+      },
+    );
+  });
 }

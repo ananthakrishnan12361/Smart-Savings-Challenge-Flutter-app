@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,7 +8,6 @@ import '../../../core/utils/calendar.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/celebration.dart';
 import '../../../core/widgets/dialogs.dart';
-import '../../../core/widgets/money_field.dart';
 import '../../../domain/entities/enums.dart';
 import '../../../domain/entities/failures.dart';
 import '../../../domain/usecases/overview_usecase.dart';
@@ -58,6 +58,8 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
     if (!_form.currentState!.validate()) return;
     final c = o.challenge;
     final amount = parseMoney(_amount.text, c.currency)!;
+    final left = o.challenge.target - o.saved;
+    if (left.minor >= 0 && amount > left) return; // validator shows why
     setState(() => _busy = true);
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -72,9 +74,17 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
             note: _note.text.trim(),
           );
       nav.pop();
+      final fill = out.fill;
+      final progress =
+          fill != null &&
+              fill.filled.isEmpty &&
+              fill.next != null &&
+              fill.credit.minor > 0
+          ? ' • ${fill.credit.format()} of ${fill.next!.amount.format()} toward the next box'
+          : '';
       messenger.showSnackBar(
         SnackBar(
-          content: Text('${amount.format()} recorded'),
+          content: Text('${amount.format()} recorded$progress'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -147,10 +157,10 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
                     onChanged: (v) => setState(() => _challengeId = v),
                   ),
                   const SizedBox(height: 12),
-                  MoneyField(
+                  _AmountField(
+                    key: ValueKey(sel.challenge.id),
                     controller: _amount,
-                    currency: sel.challenge.currency,
-                    label: 'Amount',
+                    overview: sel,
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -213,6 +223,66 @@ class _AddSavingsSheetState extends ConsumerState<AddSavingsSheet> {
           );
         },
       ),
+    );
+  }
+}
+
+/// Amount input that only accepts what is still pending for the goal.
+class _AmountField extends StatelessWidget {
+  const _AmountField({
+    super.key,
+    required this.controller,
+    required this.overview,
+  });
+  final TextEditingController controller;
+  final ChallengeOverview overview;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = overview.challenge;
+    final left = c.target - overview.saved;
+    final pending = left.minor < 0 ? Money.zero(c.currency) : left;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextFormField(
+          controller: controller,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+          ],
+          decoration: InputDecoration(
+            labelText: 'Amount',
+            prefixText: '${c.currency.symbol} ',
+            helperText: pending.minor > 0
+                ? 'Pending to reach goal: ${pending.format()}'
+                : null,
+          ),
+          validator: (v) {
+            if ((v ?? '').trim().isEmpty) return 'Enter an amount';
+            final m = parseMoney(v!, c.currency);
+            if (m == null) return 'Enter a valid amount';
+            if (m.minor <= 0) return 'Must be more than zero';
+            if (m > pending) {
+              return pending.minor <= 0
+                  ? 'This goal is already fully saved'
+                  : 'Only ${pending.format()} is left to reach this goal';
+            }
+            return null;
+          },
+        ),
+        if (pending.minor > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: ActionChip(
+              avatar: const Icon(Icons.flag_rounded, size: 16),
+              label: Text('Fill remaining ${pending.format()}'),
+              onPressed: () =>
+                  controller.text = (pending.minor / c.currency.minorPerMajor)
+                      .toStringAsFixed(c.currency.minorPerMajor > 1 ? 2 : 0),
+            ),
+          ),
+      ],
     );
   }
 }

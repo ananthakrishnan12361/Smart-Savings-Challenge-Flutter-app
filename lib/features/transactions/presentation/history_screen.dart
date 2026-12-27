@@ -218,7 +218,10 @@ class _EntryTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context);
     final isRev = entry.entryType == EntryType.reversal;
-    final label = isRev
+    final isUse = entry.entryType == EntryType.withdrawal;
+    final label = isUse
+        ? 'Used'
+        : isRev
         ? 'Reversal'
         : isReversed
         ? 'Reversed'
@@ -234,6 +237,8 @@ class _EntryTile extends ConsumerWidget {
       leading: IconBadge(
         icon: isRev
             ? Icons.undo_rounded
+            : isUse
+            ? Icons.shopping_bag_outlined
             : entry.kind == EntryKind.investment
             ? Icons.trending_up_rounded
             : Icons.savings_rounded,
@@ -257,9 +262,16 @@ class _EntryTile extends ConsumerWidget {
               onSelected: (v) => v == 'reverse'
                   ? _reverse(context, ref)
                   : _correct(context, ref),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'correct', child: Text('Correct amount')),
-                PopupMenuItem(value: 'reverse', child: Text('Reverse entry')),
+              itemBuilder: (_) => [
+                if (!isUse)
+                  const PopupMenuItem(
+                    value: 'correct',
+                    child: Text('Correct amount'),
+                  ),
+                const PopupMenuItem(
+                  value: 'reverse',
+                  child: Text('Reverse entry'),
+                ),
               ],
             ),
     );

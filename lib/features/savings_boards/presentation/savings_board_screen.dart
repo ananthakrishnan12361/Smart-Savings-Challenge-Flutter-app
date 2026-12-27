@@ -218,6 +218,14 @@ class _BoardView extends ConsumerWidget {
             .where((i) => selected.contains(i.id))
             .fold(Money.zero(c.currency), (s, i) => s + i.amount);
         final completed = items.where((i) => i.isCompleted).length;
+        // Saved money not yet matched to boxes works towards the next box.
+        final creditMinor = (overview.saved.minor - done.minor).clamp(
+          0,
+          1 << 52,
+        );
+        final nextBox = creditMinor > 0
+            ? items.where((i) => !i.isCompleted).firstOrNull
+            : null;
 
         return Column(
           children: [
@@ -239,6 +247,11 @@ class _BoardView extends ConsumerWidget {
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
+            if (nextBox != null)
+              _CreditBanner(
+                credit: Money(creditMinor, c.currency),
+                next: nextBox,
+              ),
             const _Legend(),
             Expanded(
               child: GridView.builder(
@@ -258,6 +271,9 @@ class _BoardView extends ConsumerWidget {
                 itemBuilder: (_, i) {
                   final item = items[i];
                   return _BoxTile(
+                    partial: item.id == nextBox?.id
+                        ? (creditMinor / item.amount.minor).clamp(0.0, 1.0)
+                        : 0,
                     item: item,
                     selected: selected.contains(item.id),
                     overdue:
@@ -518,8 +534,10 @@ class _BoxTile extends StatelessWidget {
     required this.selected,
     required this.overdue,
     required this.onTap,
+    this.partial = 0,
   });
   final BoardItem item;
+  final double partial;
   final bool selected, overdue;
   final VoidCallback onTap;
 
@@ -570,31 +588,93 @@ class _BoxTile extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: onTap,
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (done)
-                    const Icon(
-                      Icons.check_rounded,
-                      color: Colors.white,
-                      size: 16,
-                    )
-                  else if (selected)
-                    Icon(Icons.check_circle_rounded, color: fg, size: 14),
-                  Text(
-                    item.amount.format(compact: item.amount.minor >= 1000000),
-                    style: TextStyle(
-                      color: fg,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (partial > 0 && !done)
+                  Positioned.fill(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(11),
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0, end: partial),
+                          duration: const Duration(milliseconds: 700),
+                          curve: Curves.easeOutCubic,
+                          builder: (_, v, _) => FractionallySizedBox(
+                            heightFactor: v,
+                            widthFactor: 1,
+                            child: ColoredBox(
+                              color: AppColors.success.withValues(alpha: 0.35),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ],
-              ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (done)
+                      const Icon(
+                        Icons.check_rounded,
+                        color: Colors.white,
+                        size: 16,
+                      )
+                    else if (selected)
+                      Icon(Icons.check_circle_rounded, color: fg, size: 14),
+                    Text(
+                      item.amount.format(compact: item.amount.minor >= 1000000),
+                      style: TextStyle(
+                        color: fg,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _CreditBanner extends StatelessWidget {
+  const _CreditBanner({required this.credit, required this.next});
+  final Money credit;
+  final BoardItem next;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final need = next.amount - credit;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        0,
+      ),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.success.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.hourglass_bottom_rounded, color: AppColors.success),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '${credit.format()} of ${next.amount.format()} saved towards the next box. '
+              'Add ${need.format()} more to fill it.',
+              style: t.textTheme.bodySmall,
+            ),
+          ),
+        ],
       ),
     );
   }

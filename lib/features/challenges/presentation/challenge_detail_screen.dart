@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
+import '../../../core/money/money.dart';
+import '../../../domain/entities/failures.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/calendar.dart';
@@ -535,7 +537,7 @@ class _StreakCard extends StatelessWidget {
   }
 }
 
-enum _Action { edit, pause, resume, cancel, delete }
+enum _Action { edit, withdraw, pause, resume, cancel, delete }
 
 class _Menu extends ConsumerWidget {
   const _Menu({required this.o});
@@ -548,6 +550,11 @@ class _Menu extends ConsumerWidget {
       onSelected: (a) => _run(context, ref, a),
       itemBuilder: (_) => [
         const PopupMenuItem(value: _Action.edit, child: Text('Edit details')),
+        if (o.saved.minor > 0)
+          const PopupMenuItem(
+            value: _Action.withdraw,
+            child: Text('I used some savings'),
+          ),
         if (s == ChallengeStatus.active)
           const PopupMenuItem(value: _Action.pause, child: Text('Pause')),
         if (s == ChallengeStatus.paused)
@@ -568,6 +575,8 @@ class _Menu extends ConsumerWidget {
     switch (a) {
       case _Action.edit:
         await _edit(context, ref);
+      case _Action.withdraw:
+        await _withdraw(context, ref);
       case _Action.pause:
         await service.pause(id);
         if (context.mounted) {
@@ -588,6 +597,86 @@ class _Menu extends ConsumerWidget {
         if (ok) await service.cancel(id);
       case _Action.delete:
         await _delete(context, ref);
+    }
+  }
+
+  Future<void> _withdraw(BuildContext context, WidgetRef ref) async {
+    final c = o.challenge;
+    final ctrl = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('I used some savings'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Life happens. Record what you spent (up to ${o.saved.format()}) '
+                'and start saving again whenever you are ready. Your history '
+                'stays, and board boxes reopen.',
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: ctrl,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: 'Amount used',
+                  prefixText: '${c.currency.symbol} ',
+                ),
+                validator: (v) {
+                  final m = parseMoney(v ?? '', c.currency);
+                  if (m == null || m.minor <= 0) return 'Enter an amount';
+                  if (m > o.saved) {
+                    return 'Only ${o.saved.format()} is saved';
+                  }
+                  return null;
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
+            onPressed: () {
+              if (formKey.currentState!.validate()) Navigator.pop(ctx, true);
+            },
+            child: const Text('Record'),
+          ),
+        ],
+      ),
+    );
+    final text = ctrl.text;
+    ctrl.dispose();
+    if (ok != true) return;
+    final amount = parseMoney(text, c.currency)!;
+    try {
+      await ref
+          .read(savingsServiceProvider)
+          .withdraw(
+            challengeId: c.id,
+            amount: amount,
+            on: dateOnly(ref.read(clockProvider)()),
+          );
+      if (context.mounted) {
+        showMessage(
+          context,
+          '${amount.format()} recorded as used. A fresh start is just one deposit away.',
+        );
+      }
+    } on DomainFailure catch (e) {
+      if (context.mounted) showMessage(context, e.message, error: true);
     }
   }
 

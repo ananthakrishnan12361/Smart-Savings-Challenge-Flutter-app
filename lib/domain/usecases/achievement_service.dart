@@ -30,7 +30,9 @@ class AchievementService {
       };
       for (final LedgerEntry e in o.entries) {
         final live =
-            e.entryType != EntryType.reversal && !reversed.contains(e.id);
+            e.entryType != EntryType.reversal &&
+            e.entryType != EntryType.withdrawal &&
+            !reversed.contains(e.id);
         if (!live) continue;
         contributions++;
         if (e.kind == EntryKind.investment) investments++;

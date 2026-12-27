@@ -18,7 +18,10 @@ Map<DateTime, int> netByDay(Iterable<LedgerEntry> entries) {
 
 /// Dates with a positive net amount: the only days that count for streaks.
 Set<DateTime> contributionDays(Iterable<LedgerEntry> entries) => {
-  for (final e in netByDay(entries).entries)
+  // Withdrawals never cancel a day you really saved on.
+  for (final e in netByDay(
+    entries.where((x) => x.entryType != EntryType.withdrawal),
+  ).entries)
     if (e.value > 0) e.key,
 };
 
@@ -61,7 +64,9 @@ class LedgerStats extends Equatable {
       if (!d.isBefore(ws) && !d.isAfter(t)) week += e.amount.minor;
       if (d.year == t.year && d.month == t.month) month += e.amount.minor;
       final live =
-          e.entryType != EntryType.reversal && !reversed.contains(e.id);
+          e.entryType != EntryType.reversal &&
+          e.entryType != EntryType.withdrawal &&
+          !reversed.contains(e.id);
       if (live) {
         count++;
         if (e.amount.minor > highest) highest = e.amount.minor;

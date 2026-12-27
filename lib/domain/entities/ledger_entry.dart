@@ -32,6 +32,7 @@ class LedgerEntry extends Equatable {
   final DateTime createdAt;
 
   bool get isReversal => entryType == EntryType.reversal;
+  bool get isWithdrawal => entryType == EntryType.withdrawal;
 
   @override
   List<Object?> get props => [

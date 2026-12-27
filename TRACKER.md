@@ -159,6 +159,7 @@ To add later (when the phase needs them): google_sign_in + googleapis (Drive), i
 | R.10 | Achievements, Notifications | [x] | Progress hero, Earned / In progress sections, icon badges |
 | R.11 | Empty/error states | [x] | Scrollable so large text never overflows |
 | R.12 | Create challenge form | [x] | Sections (Basics, Strategy tiles, Plan), side-by-side date tiles, gradient preview, sticky Create button; input labels now sit inside filled fields app-wide |
+| R.13 | Board auto-fill, pending cap, withdrawals | [x] | Free amounts fill board boxes in order (even future ones) with a fill animation + encouraging text; leftover shows as partial progress on the next box; Add savings accepts only the pending amount (with Fill remaining chip); "I used some savings" withdrawal reopens boxes and reactivates a completed challenge |
 
 ## Documentation
 | File | Status |

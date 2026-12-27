@@ -90,3 +90,26 @@ class BoardProgress extends Equatable {
   @override
   List<Object?> get props => [total, completed, totalBoxes, completedBoxes];
 }
+
+/// Result of syncing a board with the money saved on its challenge.
+///
+/// Saved money that is not yet matched to boxes is the board "credit". Boxes
+/// fill in order while the credit covers them; what is left over shows as
+/// partial progress on the next pending box.
+class BoardFill extends Equatable {
+  const BoardFill({
+    this.filled = const [],
+    this.unfilled = const [],
+    required this.credit,
+    this.next,
+  });
+  final List<BoardItem> filled;
+  final List<BoardItem> unfilled;
+  final Money credit;
+
+  /// The next pending box (the one the credit is working towards), if any.
+  final BoardItem? next;
+
+  @override
+  List<Object?> get props => [filled, unfilled, credit, next];
+}

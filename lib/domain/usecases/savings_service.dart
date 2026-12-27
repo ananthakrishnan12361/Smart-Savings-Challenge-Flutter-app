@@ -1,7 +1,9 @@
 import '../../core/money/money.dart';
 import '../engines/streak_engine.dart';
 import '../entities/enums.dart';
+import '../entities/failures.dart';
 import '../entities/ledger_entry.dart';
+import '../entities/savings_board.dart';
 import '../repositories/challenge_repository.dart';
 import '../repositories/ledger_repository.dart';
 import 'overview_usecase.dart';
@@ -13,7 +15,11 @@ class RecordOutcome {
     required this.entries,
     required this.challengeCompleted,
     this.newStreakMilestone,
+    this.fill,
   });
+
+  /// Board boxes filled / progress after this entry (number boards only).
+  final BoardFill? fill;
   final List<LedgerEntry> entries;
   final bool challengeCompleted;
   final int? newStreakMilestone;
@@ -40,18 +46,57 @@ class SavingsService {
     required DateTime on,
     EntryKind kind = EntryKind.savings,
     String note = '',
-  }) => _record(
-    challengeId,
-    () async => [
-      await ledger.confirmContribution(
-        challengeId: challengeId,
-        amount: amount,
-        occurredOn: on,
-        kind: kind,
-        note: note,
-      ),
-    ],
-  );
+  }) async {
+    final left = await remaining(challengeId);
+    if (left != null && amount > left) {
+      throw InvalidEntryFailure(
+        left.minor <= 0
+            ? 'This goal is already fully saved.'
+            : 'Only ${left.format()} is left to reach this goal.',
+      );
+    }
+    return _record(
+      challengeId,
+      () async => [
+        await ledger.confirmContribution(
+          challengeId: challengeId,
+          amount: amount,
+          occurredOn: on,
+          kind: kind,
+          note: note,
+        ),
+      ],
+      rebalance: true,
+    );
+  }
+
+  /// Amount still needed to reach the target (never negative), or null if the
+  /// challenge does not exist.
+  Future<Money?> remaining(String challengeId) async {
+    final c = await challenges.getById(challengeId);
+    if (c == null) return null;
+    final saved = await challenges.savedAmount(challengeId);
+    final left = c.target - saved;
+    return left.minor < 0 ? Money.zero(c.target.currency) : left;
+  }
+
+  /// Records money the user took out of the challenge ("I used my savings").
+  /// Boxes reopen and a completed challenge becomes active again.
+  Future<void> withdraw({
+    required String challengeId,
+    required Money amount,
+    required DateTime on,
+    String note = '',
+  }) async {
+    await ledger.withdraw(
+      challengeId: challengeId,
+      amount: amount,
+      occurredOn: on,
+      note: note,
+    );
+    await ledger.rebalanceBoard(challengeId);
+    await _syncCompletion(challengeId);
+  }
 
   Future<RecordOutcome> completeBoxes({
     required String challengeId,
@@ -72,6 +117,7 @@ class SavingsService {
 
   Future<void> reverse(LedgerEntry e, {String note = ''}) async {
     await ledger.reverse(e.id, note: note);
+    await ledger.rebalanceBoard(e.challengeId);
     await _syncCompletion(e.challengeId);
   }
 
@@ -81,16 +127,19 @@ class SavingsService {
     String note = '',
   }) async {
     await ledger.correct(e.id, newAmount: newAmount, note: note);
+    await ledger.rebalanceBoard(e.challengeId);
     await _syncCompletion(e.challengeId);
   }
 
   Future<RecordOutcome> _record(
     String challengeId,
-    Future<List<LedgerEntry>> Function() action,
-  ) async {
+    Future<List<LedgerEntry>> Function() action, {
+    bool rebalance = false,
+  }) async {
     final before =
         (await overviews.load(challengeId, _now()))?.streak.currentStreak ?? 0;
     final entries = await action();
+    final fill = rebalance ? await ledger.rebalanceBoard(challengeId) : null;
     final completed = await _syncCompletion(challengeId);
     final after =
         (await overviews.load(challengeId, _now()))?.streak.currentStreak ?? 0;
@@ -100,6 +149,7 @@ class SavingsService {
     return RecordOutcome(
       entries: entries,
       challengeCompleted: completed,
+      fill: fill,
       newStreakMilestone: newlyReached.isEmpty ? null : newlyReached.last,
     );
   }

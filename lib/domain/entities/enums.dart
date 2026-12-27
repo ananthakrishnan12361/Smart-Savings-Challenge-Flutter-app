@@ -25,6 +25,6 @@ enum StrategyType {
 
 enum Frequency { daily, weekly, monthly, custom }
 
-enum EntryType { contribution, reversal, correction }
+enum EntryType { contribution, reversal, correction, withdrawal }
 
 enum BoardItemStatus { pending, completed }
